@@ -2,9 +2,33 @@
 
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-There are no tagged releases yet.
 
 ## [Unreleased]
+
+### Added
+- Report shows the causal graph as a Mermaid diagram.
+- Report lists the top source links per edge, by which search (supporting or opposing) found them.
+- Report methodology shows how many searches ran and how many failed.
+- A second round on an UNCLEAR edge gets the judge's reasoning and the sources already found, and the judge weighs earlier rounds' evidence.
+
+### Changed
+- `duckduckgo_search` replaced by its successor `ddgs`.
+- Groq `auto` pool is now `openai/gpt-oss-120b` and `openai/gpt-oss-20b`; the old models were retired by Groq.
+- Judge reads the five most relevant sources per side, one per URL, inside `<evidence>` tags marked as untrusted text, and is told about sources both searches found.
+- Credibility scores match whole hosts (`nature.com.evil.xyz` no longer counts as nature.com); DuckDuckGo results use them.
+- Planner sends the model a typed schema and accepts loose `node_type` values and `from`/`to` edge keys.
+- CI uses actions/checkout and actions/setup-python v7.
+
+### Fixed
+- Exa search works with exa-py 2.x.
+- Model-pool fallback now switches models after one exhausts its retries.
+- High `MAX_RECURSION_DEPTH` no longer hits LangGraph's recursion limit.
+- Writer prompt includes falsified edges; key points get the verdict of the edge they name.
+- A failed planner no longer produces an empty report; the CLI exits 1 when no report is made.
+- Wikipedia fallback no longer blocks the event loop.
+- A non-Groq `LLM_PROVIDER` without `LLM_BASE_URL` stops instead of sending its key to Groq's URL.
+
+## [0.1.0] - 2026-11-06
 
 ### Added
 - CI workflow: ruff lint and an end-to-end test of the whole graph on the mock LLM and mock search.
