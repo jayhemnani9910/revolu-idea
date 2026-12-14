@@ -26,8 +26,10 @@ async def run_research(query: str, container: Container) -> dict:
     graph = container.get_graph()
 
     final_state = None
-    # Increase recursion limit to handle deep research loops
-    async for event in graph.astream(initial_state, config={"recursion_limit": 100}):
+    # Each investigation cycle is 4 steps (auditor, selector, investigate, judge),
+    # plus planner and writer. Scale the limit so a high MAX_RECURSION_DEPTH still finishes.
+    recursion_limit = max(100, 4 * container.settings.max_recursion_depth + 10)
+    async for event in graph.astream(initial_state, config={"recursion_limit": recursion_limit}):
         for node_name, updates in event.items():
             print(f"[{node_name}] completed")
             for msg in updates.get("audit_feedback", [])[-2:]:
