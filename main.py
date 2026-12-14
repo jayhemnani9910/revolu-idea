@@ -10,7 +10,7 @@ from container import Container
 from agents.state import create_initial_state
 
 # Filter annoyance warnings
-warnings.filterwarnings("ignore", category=RuntimeWarning, module="duckduckgo_search")
+warnings.filterwarnings("ignore", category=RuntimeWarning, module="ddgs")
 warnings.filterwarnings("ignore", category=RuntimeWarning, module="adapters.duckduckgo_adapter")
 
 

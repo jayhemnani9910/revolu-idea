@@ -12,16 +12,16 @@ class DuckDuckGoSearchAdapter(SearchPort):
     Adapter for DuckDuckGo Search.
     
     COMPLETELY FREE. No API key required.
-    Uses the 'duckduckgo_search' library to scrape results.
+    Uses the 'ddgs' library (successor of duckduckgo_search) to scrape results.
     """
 
     def __init__(self, max_retries: int = 3, delay: float = 1.0):
         try:
-            from duckduckgo_search import DDGS
+            from ddgs import DDGS
         except ImportError as e:
             raise ImportError(
-                "duckduckgo_search is required for DuckDuckGoSearchAdapter. "
-                "Install with: pip install duckduckgo_search"
+                "ddgs is required for DuckDuckGoSearchAdapter. "
+                "Install with: pip install ddgs"
             ) from e
 
         self._ddgs = DDGS()
@@ -46,7 +46,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
             try:
                 # DDGS operations are synchronous (and often generator-based), so run in a thread and materialize.
                 results = await asyncio.to_thread(
-                    lambda: list(self._ddgs.text(keywords=query, max_results=max_results))
+                    lambda: list(self._ddgs.text(query=query, max_results=max_results))
                 )
 
                 # Fallback: if no results, try aggressive keyword extraction
@@ -63,7 +63,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
                         print(f"  -> Fallback search (DDG): '{simplified_query}'")
                         results = await asyncio.to_thread(
                             lambda: list(
-                                self._ddgs.text(keywords=simplified_query, max_results=max_results)
+                                self._ddgs.text(query=simplified_query, max_results=max_results)
                             )
                         )
 
@@ -126,7 +126,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
                 results = await asyncio.to_thread(
                     lambda: list(
                         self._ddgs.news(
-                            keywords=query,
+                            query=query,
                             max_results=max_results,
                             timelimit=time_range,
                         )
