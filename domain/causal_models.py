@@ -90,7 +90,8 @@ class CausalEdge(BaseModel):
             ev.source.url for ev in self.supporting_evidence + self.contradicting_evidence if ev.source.url
         ))[:max_sources]
         lines = [
-            f"A previous round was judged {self.status}. The judge said: {self.judge_reasoning[:400]}",
+            # Only unsettled (UNCLEAR) edges get another round; status is INVESTIGATING by now.
+            f"A previous round could not settle this link. The judge said: {self.judge_reasoning[:400]}",
             "Search for NEW evidence that would settle that, not the same pages again.",
         ]
         if seen:

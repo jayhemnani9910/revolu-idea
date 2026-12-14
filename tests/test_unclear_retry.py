@@ -52,6 +52,8 @@ def test_second_round_uses_first_round_reasoning_and_evidence(tmp_path):
     support_round2 = llm.prompts["SupportQueries"][1]
     judge_round1, judge_round2 = llm.prompts["JudgmentOutput"]
     assert "UNCLEAR: sample sizes too small" in attack_round2
+    assert "could not settle this link" in attack_round2
+    assert "INVESTIGATING" not in attack_round2
     assert "UNCLEAR: sample sizes too small" in support_round2
     assert "UNCLEAR" not in llm.prompts["AttackQueries"][0]
     # round-1 sources are still in front of the judge in round 2

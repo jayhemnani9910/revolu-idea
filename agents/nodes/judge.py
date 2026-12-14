@@ -232,9 +232,10 @@ Provide your reasoning and confidence level.
             # Escape angle brackets so page text cannot close the tag early.
             title = ev.source.title.replace("<", "&lt;").replace(">", "&gt;").replace('"', "'")
             content = ev.content[:600].replace("<", "&lt;").replace(">", "&gt;")
+            url = ev.source.url.replace("<", "%3C").replace(">", "%3E").replace('"', "%22")
             blocks.append(
                 f'<evidence id="{prefix}{i}" credibility="{ev.source.credibility_score:.1f}" '
-                f'url="{ev.source.url}" title="{title}">\n{content}\n</evidence>'
+                f'url="{url}" title="{title}">\n{content}\n</evidence>'
             )
         return "\n\n".join(blocks)
 
@@ -245,7 +246,9 @@ Provide your reasoning and confidence level.
         Without the reserved slots, a second round's new pages lose to the first
         round's high-credibility ones and the judge rereads the same five.
         """
-        picked = rank_evidence(new, limit=3)
+        earlier = {ev.source.url or ev.content for ev in everything[len(new):]}
+        fresh = [ev for ev in new if (ev.source.url or ev.content) not in earlier]
+        picked = rank_evidence(fresh, limit=3)
         seen = {ev.source.url or ev.content for ev in picked}
         rest = [ev for ev in everything if (ev.source.url or ev.content) not in seen]
         return picked + rank_evidence(rest, limit=limit - len(picked))
