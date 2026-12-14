@@ -16,7 +16,7 @@ RETIRED_ON_GROQ = {
 
 
 def test_groq_auto_pool_uses_only_live_models(tmp_path):
-    settings = Settings(llm_provider="groq", llm_api_key="k", llm_model="auto", output_dir=str(tmp_path))
+    settings = Settings(_env_file=None, llm_provider="groq", llm_api_key="k", llm_model="auto", output_dir=str(tmp_path))
 
     llm = Container(settings).llm
 
@@ -30,7 +30,7 @@ def test_non_groq_key_is_not_sent_to_the_default_groq_url(tmp_path, monkeypatch)
     import pytest
 
     monkeypatch.delenv("LLM_BASE_URL", raising=False)
-    settings = Settings(llm_provider="deepseek", llm_api_key="k", llm_model="deepseek-chat", output_dir=str(tmp_path))
+    settings = Settings(_env_file=None, llm_provider="deepseek", llm_api_key="k", llm_model="deepseek-chat", output_dir=str(tmp_path))
 
     with pytest.raises(ValueError, match="LLM_BASE_URL"):
         Container(settings).llm
@@ -38,6 +38,7 @@ def test_non_groq_key_is_not_sent_to_the_default_groq_url(tmp_path, monkeypatch)
 
 def test_non_groq_provider_with_its_own_url_is_fine(tmp_path):
     settings = Settings(
+        _env_file=None,
         llm_provider="deepseek",
         llm_api_key="k",
         llm_model="deepseek-chat",
