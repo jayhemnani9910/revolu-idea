@@ -82,7 +82,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
                     citations.append(Citation(
                         url=res.get("href", ""),
                         title=res.get("title", "Untitled"),
-                        snippet=res.get("body", "")[:500],  # DDG returns 'body' as snippet
+                        snippet=res.get("body", "")[:1000],  # DDG returns 'body' as snippet
                         credibility_score=self.calculate_credibility(res.get("href", ""), res.get("title", "")),
                         access_date=datetime.now(),
                         domain=self._extract_domain(res.get("href", ""))
@@ -138,7 +138,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
                     citations.append(Citation(
                         url=res.get("url", ""),
                         title=res.get("title", "Untitled"),
-                        snippet=res.get("body", "")[:500],
+                        snippet=res.get("body", "")[:1000],
                         credibility_score=self.calculate_credibility(res.get("url", ""), res.get("title", "")),
                         access_date=datetime.now(),
                         domain=res.get("source", "News")

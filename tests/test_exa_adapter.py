@@ -16,7 +16,7 @@ def adapter(monkeypatch):
         return {
             "requestId": "r",
             "results": [
-                {"id": "1", "url": "https://example.org/a", "title": "A", "text": "body", "score": 0.9}
+                {"id": "1", "url": "https://example.org/a", "title": "A", "text": "body " * 150, "score": 0.9}
             ],
         }
 
@@ -30,5 +30,5 @@ def test_exa_methods_build_valid_requests(adapter, method):
     citations = asyncio.run(getattr(adapter, method)("query", max_results=1))
 
     assert [c.url for c in citations] == ["https://example.org/a"]
-    assert citations[0].snippet == "body"
+    assert len(citations[0].snippet) == 750  # kept whole, adapters cut at 1000
     assert adapter.sent[0]["contents"]["text"] == {"maxCharacters": 1000}

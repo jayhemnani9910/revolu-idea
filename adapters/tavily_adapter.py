@@ -56,7 +56,7 @@ class TavilySearchAdapter(SearchPort):
             for result in response.get("results", []):
                 url = result.get("url", "")
                 title = result.get("title", "Untitled")
-                snippet = result.get("content", "")[:500]  # Truncate long snippets
+                snippet = result.get("content", "")[:1000]  # Truncate long snippets
 
                 # Calculate credibility score
                 score = result.get("score", 0.5)
@@ -102,7 +102,7 @@ class TavilySearchAdapter(SearchPort):
             for result in response.get("results", []):
                 url = result.get("url", "")
                 title = result.get("title", "Untitled")
-                snippet = result.get("content", "")[:500]
+                snippet = result.get("content", "")[:1000]
 
                 # News sources get slightly higher credibility
                 score = result.get("score", 0.5)
@@ -150,7 +150,7 @@ class TavilySearchAdapter(SearchPort):
             for result in response.get("results", []):
                 url = result.get("url", "")
                 title = result.get("title", "Untitled")
-                snippet = result.get("content", "")[:500]
+                snippet = result.get("content", "")[:1000]
 
                 # Academic sources get higher base credibility
                 score = result.get("score", 0.5)

@@ -56,7 +56,7 @@ class ExaSearchAdapter(SearchPort):
             for result in response.results:
                 url = result.url or ""
                 title = result.title or "Untitled"
-                snippet = (result.text or "")[:500]
+                snippet = (result.text or "")[:1000]
 
                 # Exa provides a score
                 score = getattr(result, "score", None)
@@ -106,7 +106,7 @@ class ExaSearchAdapter(SearchPort):
             for result in response.results:
                 url = result.url or ""
                 title = result.title or "Untitled"
-                snippet = (result.text or "")[:500]
+                snippet = (result.text or "")[:1000]
 
                 score = getattr(result, "score", None)
                 score = 0.5 if score is None else score
@@ -149,7 +149,7 @@ class ExaSearchAdapter(SearchPort):
             for result in response.results:
                 url = result.url or ""
                 title = result.title or "Untitled"
-                snippet = (result.text or "")[:500]
+                snippet = (result.text or "")[:1000]
 
                 score = getattr(result, "score", None)
                 score = 0.5 if score is None else score
@@ -193,7 +193,7 @@ class ExaSearchAdapter(SearchPort):
             for result in response.results:
                 result_url = result.url or ""
                 title = result.title or "Untitled"
-                snippet = (result.text or "")[:500]
+                snippet = (result.text or "")[:1000]
 
                 score = getattr(result, "score", None)
                 score = 0.5 if score is None else score
