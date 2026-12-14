@@ -143,6 +143,7 @@ Your queries should search for:
 4. Mechanistic explanations of how {source_label} causes {target_label}
 5. Longitudinal studies tracking the causal pathway
 
+{edge.retry_context()}
 Generate {self.max_queries} specific, searchable queries targeting academic sources.
 """
 

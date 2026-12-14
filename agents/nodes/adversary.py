@@ -143,6 +143,7 @@ Your queries should search for:
 4. Alternative causes for {target_label}
 5. Methodological criticisms of studies supporting this link
 
+{edge.retry_context()}
 Generate {self.max_queries} specific, searchable queries.
 """
 

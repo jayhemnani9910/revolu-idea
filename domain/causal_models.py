@@ -81,6 +81,23 @@ class CausalEdge(BaseModel):
 
         target_list.append(evidence)
 
+    def retry_context(self, max_sources: int = 6) -> str:
+        """Prompt text for a repeat investigation: why the last round was unclear
+        and which sources were already found. Empty on the first round."""
+        if not self.investigation_count:
+            return ""
+        seen = list(dict.fromkeys(
+            ev.source.url for ev in self.supporting_evidence + self.contradicting_evidence if ev.source.url
+        ))[:max_sources]
+        lines = [
+            f"A previous round was judged {self.status}. The judge said: {self.judge_reasoning[:400]}",
+            "Search for NEW evidence that would settle that, not the same pages again.",
+        ]
+        if seen:
+            lines.append("Already found:")
+            lines.extend(f"- {url}" for url in seen)
+        return "\n".join(lines) + "\n"
+
     def __hash__(self):
         return hash((self.source_id, self.target_id))
 

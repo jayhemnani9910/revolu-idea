@@ -93,8 +93,9 @@ class DialecticalJudgeNode:
         if not edge:
             return {"audit_feedback": ["Judge: No edge to adjudicate"]}
 
-        supporting = state.get("supporting_evidence", [])
-        contradicting = state.get("contradicting_evidence", [])
+        # This round's evidence plus what earlier rounds on this edge already found.
+        supporting = list(state.get("supporting_evidence", [])) + edge.supporting_evidence
+        contradicting = list(state.get("contradicting_evidence", [])) + edge.contradicting_evidence
 
         print(f"--- Judge: Adjudicating '{edge.edge_label}' ---")
         print(f"    Evidence: {len(supporting)} supporting, {len(contradicting)} contradicting")
