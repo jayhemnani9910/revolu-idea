@@ -82,6 +82,7 @@ class SupporterResearcherNode:
         action_deltas: dict[str, int] = {}
         action_counts = dict(state.get("action_hashes", {}) or {})
         skipped_repeats = 0
+        searches = failed = 0
         for query in support_queries:
             action_key = compute_action_hash(
                 "search",
@@ -93,7 +94,11 @@ class SupporterResearcherNode:
             action_counts[action_key] = action_counts.get(action_key, 0) + 1
             action_deltas[action_key] = action_deltas.get(action_key, 0) + 1
 
+            searches += 1
             evidence = await self._search_and_process(query, edge)
+            if evidence is None:
+                failed += 1
+                continue
             all_evidence.extend(evidence)
 
         print(f"Found {len(all_evidence)} pieces of supporting evidence")
@@ -103,10 +108,13 @@ class SupporterResearcherNode:
         )
         if skipped_repeats:
             feedback += f" (skipped {skipped_repeats} repeated query/edge searches)"
+        if failed:
+            feedback += f" ({failed} of {searches} searches FAILED)"
 
         return {
             "supporting_evidence": all_evidence,
             "action_hashes": action_deltas,
+            "search_stats": {"searches": searches, "failed": failed},
             "audit_feedback": [feedback],
         }
 
@@ -160,8 +168,8 @@ Generate {self.max_queries} specific, searchable queries targeting academic sour
         self,
         query: str,
         edge,
-    ) -> list[Evidence]:
-        """Execute search and convert to Evidence objects."""
+    ) -> list[Evidence] | None:
+        """Execute search and convert to Evidence objects. None means the search failed."""
         try:
             # Use general search first for broader coverage
             citations = await self.searcher.search(query, max_results=3)
@@ -186,4 +194,4 @@ Generate {self.max_queries} specific, searchable queries targeting academic sour
 
         except Exception as e:
             print(f"Search failed for '{query}': {e}")
-            return []
+            return None

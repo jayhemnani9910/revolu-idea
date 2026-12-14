@@ -179,6 +179,13 @@ class CAGGraphBuilder:
         if action_hashes:
             merged["action_hashes"] = action_hashes
 
+        search_stats: dict[str, int] = {}
+        for stats in (adversary_result.get("search_stats", {}), supporter_result.get("search_stats", {})):
+            for key, value in (stats or {}).items():
+                search_stats[key] = search_stats.get(key, 0) + int(value)
+        if search_stats:
+            merged["search_stats"] = search_stats
+
         # Propagate errors (if any) from either side.
         error_parts = [
             part

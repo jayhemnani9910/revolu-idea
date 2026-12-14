@@ -295,6 +295,7 @@ Instructions:
         """Generate methodology section content."""
         summary = state["causal_graph"].get_verification_summary() if state.get("causal_graph") else {}
         investigated = state.get("total_edges_investigated", 0)
+        stats = state.get("search_stats") or {}
 
         return f"""This research was conducted using the Causal-Adversarial Graph (CAG) methodology:
 
@@ -315,6 +316,7 @@ Instructions:
    - Falsified: {summary.get('falsified', 'N/A')}
    - Unclear: {summary.get('unclear', 'N/A')}
    - Completion rate: {summary.get('completion_rate', 0):.1f}%
+   - Searches run: {stats.get('searches', 0)}, failed: {stats.get('failed', 0)}{' (a failed search adds no evidence, so verdicts rest on less than planned)' if stats.get('failed') else ''}
    - Session ID: {state.get('session_id', 'N/A')}
 """
 

@@ -82,6 +82,7 @@ class ResearchState(TypedDict):
     # === Audit Trail ===
     audit_feedback: Annotated[list[str], merge_audit_feedback]
     action_hashes: Annotated[dict[str, int], merge_action_hashes]  # For loop detection
+    search_stats: Annotated[dict[str, int], merge_counter_map]  # searches run / failed
 
     # === Session ===
     session_id: str
@@ -123,6 +124,7 @@ def create_initial_state(
         node_visit_counts={},
         audit_feedback=[],
         action_hashes={},
+        search_stats={},
         session_id=session_id or str(uuid4()),
         error=None,
     )
