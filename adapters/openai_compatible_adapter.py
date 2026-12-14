@@ -1,5 +1,6 @@
 """OpenAI-compatible LLM adapter (works with xAI/Grok, OpenAI, and similar APIs)."""
 import json
+import re
 from typing import Any, TypeVar, Type
 from urllib.parse import urlparse
 
@@ -62,10 +63,12 @@ class OpenAICompatibleAdapter(LLMPort):
         base_url = (base_url or "").strip().rstrip("/")
         if not base_url:
             return "https://api.x.ai/v1"
-        # A bare host gets /v1; an explicit path (/v1, /openai/v1, /v1beta/openai) is kept.
-        if urlparse(base_url).path in ("", "/"):
-            return f"{base_url}/v1"
-        return base_url
+        # Keep a path that already names a version (/v1, /openai/v1, /v1beta/openai,
+        # /api/paas/v4); otherwise add /v1 (bare hosts, /openai, /api).
+        segments = urlparse(base_url).path.split("/")
+        if any(re.fullmatch(r"v\d+\w*", segment) for segment in segments):
+            return base_url
+        return f"{base_url}/v1"
 
     @property
     def model_name(self) -> str:

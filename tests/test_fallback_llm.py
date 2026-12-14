@@ -77,6 +77,9 @@ def test_base_url_keeps_explicit_paths():
     normalize = OpenAICompatibleAdapter._normalize_base_url
     assert normalize("https://api.deepseek.com") == "https://api.deepseek.com/v1"
     assert normalize("https://api.groq.com/openai/v1/") == "https://api.groq.com/openai/v1"
+    assert normalize("https://api.groq.com/openai") == "https://api.groq.com/openai/v1"
+    assert normalize("https://openrouter.ai/api") == "https://openrouter.ai/api/v1"
+    assert normalize("https://open.bigmodel.cn/api/paas/v4") == "https://open.bigmodel.cn/api/paas/v4"
     assert (
         normalize("https://generativelanguage.googleapis.com/v1beta/openai")
         == "https://generativelanguage.googleapis.com/v1beta/openai"
