@@ -9,12 +9,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Report shows the causal graph as a Mermaid diagram.
 - Report lists the top source links per edge, by which search (supporting or opposing) found them.
 - Report methodology shows how many searches ran and how many failed.
-- A second round on an UNCLEAR edge gets the judge's reasoning and the sources already found, and the judge weighs earlier rounds' evidence.
+- A second round on an UNCLEAR edge gets the judge's reasoning and the sources already found, and the judge weighs earlier rounds' evidence, with room kept for the new round's evidence.
+- Search and judge prompts include the user's question, the research goal and the variables' descriptions.
+- The writer gets each edge's claim, a short judge reasoning and a source per side, and lists untested edges apart from unclear ones.
 
 ### Changed
 - `duckduckgo_search` replaced by its successor `ddgs`.
 - Groq `auto` pool is now `openai/gpt-oss-120b` and `openai/gpt-oss-20b`; the old models were retired by Groq.
-- Judge reads the five most relevant sources per side, one per URL, inside `<evidence>` tags marked as untrusted text, and is told about sources both searches found.
+- Judge reads the five most relevant sources per side, one per URL, with titles and up to 600 characters, inside `<evidence>` tags marked as untrusted text, and is told about sources both searches found. Its minimum-evidence check counts distinct sources.
+- Search snippets keep up to 1000 characters.
+- DuckDuckGo calls run one at a time; academic search no longer falls back to keyword or Wikipedia results.
+- LLM calls are not retried on 4xx errors other than 408/409/429, so a bad key fails at once and a retired model hands over to the next. Tavily and Exa raise their real error.
 - Credibility scores match whole hosts (`nature.com.evil.xyz` no longer counts as nature.com); DuckDuckGo results use them.
 - Planner sends the model a typed schema and accepts loose `node_type` values and `from`/`to` edge keys.
 - CI uses actions/checkout and actions/setup-python v7.
@@ -27,6 +32,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A failed planner no longer produces an empty report; the CLI exits 1 when no report is made.
 - Wikipedia fallback no longer blocks the event loop.
 - A non-Groq `LLM_PROVIDER` without `LLM_BASE_URL` stops instead of sending its key to Groq's URL.
+- Config mistakes print one line and exit 2 instead of a traceback.
+- An edge stays UNCLEAR when every search on one side failed, instead of getting an uncontested verdict.
+- ddgs's "No results found." counts as an empty search, so the keyword and Wikipedia fallbacks run.
+- Base URLs with a version in the path (`/v1beta/openai`, `/api/paas/v4`) are kept as given.
 
 ## [0.1.0] - 2026-11-06
 
