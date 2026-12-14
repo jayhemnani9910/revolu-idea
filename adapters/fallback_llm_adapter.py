@@ -155,7 +155,7 @@ class FallbackLLMAdapter(LLMPort):
     async def _with_fallback(self, fn: Callable[[LLMPort], Awaitable[T]]) -> T:
         last_error: Exception | None = None
         tried: set[int] = set()
-        idx = self._preferred_index
+        start_idx = idx = self._preferred_index
 
         # If preferred is cooling down, pick the next available.
         if self._is_in_cooldown(idx):
@@ -168,7 +168,7 @@ class FallbackLLMAdapter(LLMPort):
             adapter = self._adapters[idx]
             try:
                 result = await fn(adapter)
-                if idx != self._preferred_index:
+                if idx != start_idx:
                     print(f"LLM fallback: using {adapter.provider}/{adapter.model_name}")
                 self._preferred_index = idx
                 return result

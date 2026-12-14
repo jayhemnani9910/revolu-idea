@@ -138,7 +138,7 @@ class OpenAICompatibleAdapter(LLMPort):
             raise ValueError("Unbalanced JSON object in model response")
         return text[start : start + end]
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=20))
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=20), reraise=True)
     async def generate(
         self,
         prompt: str,
@@ -156,7 +156,7 @@ class OpenAICompatibleAdapter(LLMPort):
         except Exception as e:
             raise AdapterError("OpenAICompatibleAdapter", "generate", e)
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=20))
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=20), reraise=True)
     async def generate_structured(
         self,
         prompt: str,
@@ -199,7 +199,7 @@ Respond ONLY with the JSON object, no other text, no markdown."""
         except Exception as e:
             raise AdapterError("OpenAICompatibleAdapter", "generate_structured", e)
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=20))
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=20), reraise=True)
     async def generate_list(
         self,
         prompt: str,
