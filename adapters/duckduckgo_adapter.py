@@ -70,19 +70,10 @@ class DuckDuckGoSearchAdapter(SearchPort):
                 # Final Fallback: Wikipedia
                 if not results:
                     try:
-                        import wikipedia
                         wiki_query = simplified_query or query
                         print(f"  -> Fallback search (Wikipedia): '{wiki_query}'")
-                        # Search for pages
-                        page_titles = wikipedia.search(wiki_query, results=1)
-                        if page_titles:
-                            page = wikipedia.page(page_titles[0], auto_suggest=False)
-                            # Create a mock result structure matching DDG
-                            results = [{
-                                "href": page.url,
-                                "title": page.title,
-                                "body": page.summary[:1000] # Take first 1000 chars
-                            }]
+                        # The wikipedia package does blocking HTTP, keep it off the event loop.
+                        results = await asyncio.to_thread(self._wikipedia_lookup, wiki_query)
                     except Exception as e:
                         print(f"Wikipedia fallback failed: {e}")
                 
@@ -105,6 +96,17 @@ class DuckDuckGoSearchAdapter(SearchPort):
                 await asyncio.sleep(2 * (attempt + 1))
         
         return []
+
+    @staticmethod
+    def _wikipedia_lookup(query: str) -> list[dict]:
+        """Top Wikipedia page for the query, shaped like a DDG result."""
+        import wikipedia
+
+        page_titles = wikipedia.search(query, results=1)
+        if not page_titles:
+            return []
+        page = wikipedia.page(page_titles[0], auto_suggest=False)
+        return [{"href": page.url, "title": page.title, "body": page.summary[:1000]}]
 
     async def search_news(
         self,
