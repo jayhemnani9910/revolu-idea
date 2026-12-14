@@ -2,6 +2,7 @@
 """CAG Deep Research System - CLI entrypoint"""
 import asyncio
 import argparse
+import sys
 import warnings
 from datetime import datetime
 
@@ -38,7 +39,7 @@ async def run_research(query: str, container: Container) -> dict:
     return final_state
 
 
-async def main():
+async def main() -> int:
     parser = argparse.ArgumentParser(description="CAG Deep Research System")
     parser.add_argument("query", nargs="?", help="Research query")
     parser.add_argument("--model", default=None, help="LLM model to use (API provider)")
@@ -48,7 +49,7 @@ async def main():
         args.query = input("Enter research query: ").strip()
         if not args.query:
             print("No query. Exiting.")
-            return
+            return 1
 
     container = Container()
     if args.model:
@@ -69,9 +70,11 @@ async def main():
 
         path = await container.storage.save_report(report)
         print(f"\nSaved to: {path}")
-    else:
-        print("\nNo report generated.")
+        return 0
+
+    print("\nNo report generated.")
+    return 1
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    sys.exit(asyncio.run(main()))
