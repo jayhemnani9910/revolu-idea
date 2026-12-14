@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from ports.llm import LLMPort
 from agents.state import ResearchState
-from domain.models import Evidence, ResearchReport, ResearchSection, ResearchFinding
+from domain.models import Evidence, ResearchReport, ResearchSection, ResearchFinding, rank_evidence
 from domain.causal_models import CausalGraph, CausalNode
 
 
@@ -356,9 +356,13 @@ Instructions:
             if edge.judge_reasoning:
                 lines.append(f"**Reasoning:** {edge.judge_reasoning}")
 
-            top_for = self._top_evidence(edge.supporting_evidence)
-            top_against = self._top_evidence(edge.contradicting_evidence)
-            for heading, evidence in (("Sources for", top_for), ("Sources against", top_against)):
+            top_for = rank_evidence(edge.supporting_evidence, limit=3)
+            top_against = rank_evidence(edge.contradicting_evidence, limit=3)
+            # Which search found a page, not a check that the page agrees.
+            for heading, evidence in (
+                ("Found by the supporting search", top_for),
+                ("Found by the opposing search", top_against),
+            ):
                 if evidence:
                     lines.append(f"**{heading}:**")
                     lines.extend(self._source_line(ev) for ev in evidence)
@@ -393,20 +397,6 @@ Instructions:
                 f"```mermaid\n{graph.to_mermaid()}\n```"
             ),
         )
-
-    @staticmethod
-    def _top_evidence(evidence: list[Evidence], limit: int = 3) -> list[Evidence]:
-        """Highest-relevance evidence first, one per URL."""
-        seen: set[str] = set()
-        top: list[Evidence] = []
-        for ev in sorted(evidence, key=lambda e: e.relevance_score, reverse=True):
-            if ev.source.url in seen:
-                continue
-            seen.add(ev.source.url)
-            top.append(ev)
-            if len(top) == limit:
-                break
-        return top
 
     @staticmethod
     def _source_line(evidence: Evidence) -> str:

@@ -52,6 +52,25 @@ class Evidence(BaseModel):
     )
 
 
+def rank_evidence(evidence: list[Evidence], limit: int) -> list[Evidence]:
+    """Highest relevance first, one item per URL, at most `limit` items.
+
+    The judge and the report both use this, so the sources a report shows are
+    among the ones the judge read.
+    """
+    seen: set[str] = set()
+    ranked: list[Evidence] = []
+    for ev in sorted(evidence, key=lambda e: e.relevance_score, reverse=True):
+        key = ev.source.url or ev.content
+        if key in seen:
+            continue
+        seen.add(key)
+        ranked.append(ev)
+        if len(ranked) == limit:
+            break
+    return ranked
+
+
 class ResearchFinding(BaseModel):
     """
     A verified atom of information after judge adjudication.

@@ -55,7 +55,7 @@ def test_detailed_findings_list_sources_with_links():
 
     section = WriterNode(RecordingLLM())._build_detailed_findings_section(graph)
 
-    assert "**Sources for:**" in section.content
+    assert "**Found by the supporting search:**" in section.content
     assert "- [Paper (1)](https://src1.org/p) (src1.org, credibility 0.5)" in section.content
     assert section.content.count("https://src1.org/p") == 1  # same URL listed once
     assert "https://src0.org/p" in section.content
