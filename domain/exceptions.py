@@ -83,3 +83,7 @@ class ConflictResolutionError(ResearchSystemError):
             f"Cannot resolve conflict for edge '{edge_id}': {pro_count} supporting vs {con_count} opposing",
             context={"edge_id": edge_id, "pro_count": pro_count, "con_count": con_count},
         )
+
+
+class ConfigError(ResearchSystemError, ValueError):
+    """Raised when settings (keys, provider, model) cannot work as given."""

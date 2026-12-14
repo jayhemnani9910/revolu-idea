@@ -7,6 +7,7 @@ import warnings
 from datetime import datetime
 
 from container import Container
+from domain.exceptions import ConfigError
 from agents.state import create_initial_state
 
 # Filter annoyance warnings
@@ -57,7 +58,11 @@ async def main() -> int:
     if args.model:
         container.settings.llm_model = args.model
 
-    result = await run_research(args.query, container)
+    try:
+        result = await run_research(args.query, container)
+    except ConfigError as e:
+        print(f"\nConfig error: {e}\nSee .env.example.")
+        return 2
 
     report = result.get("final_report") if result else None
     if report:

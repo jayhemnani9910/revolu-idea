@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from config.settings import Settings
+from domain.exceptions import ConfigError
 from ports.llm import LLMPort
 from ports.search import SearchPort
 from ports.storage import StoragePort
@@ -72,7 +73,7 @@ class Container:
             from adapters.fallback_llm_adapter import FallbackLLMAdapter
 
             if not self.settings.llm_api_key:
-                raise ValueError(
+                raise ConfigError(
                     "Missing LLM_API_KEY in .env. "
                     "Set LLM_API_KEY (and optionally LLM_BASE_URL / LLM_MODEL)."
                 )
@@ -81,7 +82,7 @@ class Container:
             provider_lower = self.settings.llm_provider.strip().lower()
             # The default base URL is Groq's. Never send another provider's key there.
             if provider_lower != "groq" and "llm_base_url" not in self.settings.model_fields_set:
-                raise ValueError(
+                raise ConfigError(
                     f"LLM_PROVIDER={self.settings.llm_provider} needs LLM_BASE_URL. "
                     "The default URL is Groq's, so the key was not sent anywhere."
                 )
@@ -91,7 +92,7 @@ class Container:
                 elif provider_lower == "github":
                     models = list(DEFAULT_GITHUB_MODEL_POOL)
                 else:
-                    raise ValueError("LLM_MODEL=auto only works with groq/github; set LLM_MODEL")
+                    raise ConfigError("LLM_MODEL=auto only works with groq/github; set LLM_MODEL")
             else:
                 models = [m.strip() for m in raw_models.split(",") if m.strip()]
 
@@ -103,7 +104,7 @@ class Container:
             ]
             models = list(dict.fromkeys(models))  # de-dupe, preserve order
             if not models:
-                raise ValueError("LLM_MODEL is empty. Set LLM_MODEL in .env.")
+                raise ConfigError("LLM_MODEL is empty. Set LLM_MODEL in .env.")
 
             start_index = self._round_robin_start_index(len(models))
             if len(models) == 1:
@@ -165,7 +166,7 @@ class Container:
                     print("Tavily key found, using Tavily search")
                     self._searcher = TavilySearchAdapter(api_key=self.settings.tavily_api_key)
                 else:
-                    raise ValueError(
+                    raise ConfigError(
                         "No search key found. Set TAVILY_API_KEY/EXA_API_KEY, "
                         "or SEARCH_PROVIDER=duckduckgo or mock"
                     )
