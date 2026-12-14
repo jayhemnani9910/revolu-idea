@@ -112,3 +112,13 @@ def test_key_point_takes_verdict_of_the_edge_it_names():
 
     assert findings[0].verdict == "FALSIFIED"
     assert findings[1].verdict == "UNVERIFIED"  # names only one end of an edge
+
+
+def test_long_source_titles_are_cut():
+    from domain.models import Citation, Evidence
+
+    ev = Evidence(content="x", source=Citation(url="https://a.org", title="T" * 300, snippet="x"), supports_hypothesis=True)
+
+    line = WriterNode._source_line(ev)
+
+    assert line.startswith("- [" + "T" * 99 + "…](https://a.org)")
