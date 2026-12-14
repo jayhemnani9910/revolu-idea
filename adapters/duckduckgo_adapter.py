@@ -18,6 +18,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
     def __init__(self, max_retries: int = 3, delay: float = 1.0):
         try:
             from ddgs import DDGS
+            from ddgs.exceptions import DDGSException
         except ImportError as e:
             raise ImportError(
                 "ddgs is required for DuckDuckGoSearchAdapter. "
@@ -25,6 +26,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
             ) from e
 
         self._ddgs = DDGS()
+        self._ddgs_error = DDGSException
         self._max_retries = max_retries
         self._delay = delay
         # Red and blue teams search at the same time; one DDGS client, one call at a time.
@@ -35,6 +37,11 @@ class DuckDuckGoSearchAdapter(SearchPort):
         async with self._lock:
             try:
                 return await asyncio.to_thread(fn)
+            except self._ddgs_error as e:
+                # ddgs raises instead of returning [] when nothing matched.
+                if str(e) == "No results found.":
+                    return []
+                raise
             finally:
                 await asyncio.sleep(self._delay)  # be polite before the next call
 

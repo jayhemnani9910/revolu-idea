@@ -83,3 +83,21 @@ def test_academic_search_has_no_general_fallbacks(monkeypatch):
 
     assert asyncio.run(adapter.search_academic("sleep memory")) == []
     assert len(calls) == 1
+
+
+def test_no_results_from_ddgs_is_an_empty_search_not_an_error(monkeypatch):
+    from ddgs.exceptions import DDGSException
+
+    class NoHitsDDGS:
+        def text(self, **kwargs):
+            raise DDGSException("No results found.")
+
+    page = SimpleNamespace(url="https://en.wikipedia.org/wiki/X", title="X", summary="s")
+    monkeypatch.setattr(wikipedia, "search", lambda query, results=1: ["X"])
+    monkeypatch.setattr(wikipedia, "page", lambda title, auto_suggest=False: page)
+    adapter = DuckDuckGoSearchAdapter(delay=0)
+    adapter._ddgs = NoHitsDDGS()
+
+    # falls through to the Wikipedia fallback instead of failing
+    assert [c.url for c in asyncio.run(adapter.search("some niche query"))] == [page.url]
+    assert asyncio.run(adapter.search_academic("some niche query")) == []
