@@ -36,3 +36,27 @@ def test_writer_prompt_includes_falsified_edges():
     prompt = llm.prompts[0]
     assert "Label A -> Label B: VERIFIED" in prompt
     assert "Label B -> Label C: FALSIFIED" in prompt
+
+
+def test_detailed_findings_list_sources_with_links():
+    from domain.models import Citation, Evidence
+
+    graph = _graph()
+    edge = graph.get_edge("a", "b")
+    for i, score in enumerate((0.4, 0.9, 0.9)):
+        edge.add_evidence(
+            Evidence(
+                content=f"text {i}",
+                source=Citation(url=f"https://src{min(i, 1)}.org/p", title=f"Paper [{i}]", snippet="s"),
+                supports_hypothesis=True,
+                relevance_score=score,
+            )
+        )
+
+    section = WriterNode(RecordingLLM())._build_detailed_findings_section(graph)
+
+    assert "**Sources for:**" in section.content
+    assert "- [Paper (1)](https://src1.org/p) (src1.org, credibility 0.5)" in section.content
+    assert section.content.count("https://src1.org/p") == 1  # same URL listed once
+    assert "https://src0.org/p" in section.content
+    assert section.findings[0].supporting_evidence[0].source.url == "https://src1.org/p"

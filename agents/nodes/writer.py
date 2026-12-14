@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 from ports.llm import LLMPort
 from agents.state import ResearchState
-from domain.models import ResearchReport, ResearchSection, ResearchFinding
+from domain.models import Evidence, ResearchReport, ResearchSection, ResearchFinding
 from domain.causal_models import CausalGraph
 
 
@@ -347,6 +347,13 @@ Instructions:
             )
             if edge.judge_reasoning:
                 lines.append(f"**Reasoning:** {edge.judge_reasoning}")
+
+            top_for = self._top_evidence(edge.supporting_evidence)
+            top_against = self._top_evidence(edge.contradicting_evidence)
+            for heading, evidence in (("Sources for", top_for), ("Sources against", top_against)):
+                if evidence:
+                    lines.append(f"**{heading}:**")
+                    lines.extend(self._source_line(ev) for ev in evidence)
             lines.append("")
 
             findings.append(
@@ -355,8 +362,8 @@ Instructions:
                     verdict=verdict,  # type: ignore[arg-type]
                     confidence=edge.confidence,
                     reasoning=edge.judge_reasoning,
-                    supporting_evidence=edge.supporting_evidence[:3],
-                    contradicting_evidence=edge.contradicting_evidence[:3],
+                    supporting_evidence=top_for,
+                    contradicting_evidence=top_against,
                 )
             )
 
@@ -365,3 +372,25 @@ Instructions:
             content="\n".join(lines).strip(),
             findings=findings,
         )
+
+    @staticmethod
+    def _top_evidence(evidence: list[Evidence], limit: int = 3) -> list[Evidence]:
+        """Highest-relevance evidence first, one per URL."""
+        seen: set[str] = set()
+        top: list[Evidence] = []
+        for ev in sorted(evidence, key=lambda e: e.relevance_score, reverse=True):
+            if ev.source.url in seen:
+                continue
+            seen.add(ev.source.url)
+            top.append(ev)
+            if len(top) == limit:
+                break
+        return top
+
+    @staticmethod
+    def _source_line(evidence: Evidence) -> str:
+        """Markdown bullet linking to the source."""
+        title = evidence.source.title.replace("[", "(").replace("]", ")") or evidence.source.domain
+        url = evidence.source.url
+        link = f"[{title}]({url})" if url else title
+        return f"- {link} ({evidence.source.domain or 'unknown'}, credibility {evidence.source.credibility_score:.1f})"
