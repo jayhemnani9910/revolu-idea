@@ -32,3 +32,20 @@ def test_exa_methods_build_valid_requests(adapter, method):
     assert [c.url for c in citations] == ["https://example.org/a"]
     assert len(citations[0].snippet) == 750  # kept whole, adapters cut at 1000
     assert adapter.sent[0]["contents"]["text"] == {"maxCharacters": 1000}
+
+
+def test_exa_failure_surfaces_as_adapter_error(monkeypatch):
+    from tenacity import wait_none
+
+    from domain.exceptions import AdapterError
+
+    adapter = ExaSearchAdapter(api_key="test")
+    monkeypatch.setattr(ExaSearchAdapter.search.retry, "wait", wait_none())
+
+    def broken_request(*args, **kwargs):
+        raise ValueError("401 invalid key")
+
+    monkeypatch.setattr(adapter.client, "request", broken_request)
+
+    with pytest.raises(AdapterError, match="invalid key"):
+        asyncio.run(adapter.search("q"))

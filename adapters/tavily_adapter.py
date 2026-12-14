@@ -34,7 +34,7 @@ class TavilySearchAdapter(SearchPort):
     def provider_name(self) -> str:
         return "tavily"
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10), reraise=True)
     async def search(
         self,
         query: str,
@@ -79,7 +79,7 @@ class TavilySearchAdapter(SearchPort):
         except Exception as e:
             raise AdapterError("TavilySearchAdapter", "search", e)
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10), reraise=True)
     async def search_news(
         self,
         query: str,
@@ -125,7 +125,7 @@ class TavilySearchAdapter(SearchPort):
         except Exception as e:
             raise AdapterError("TavilySearchAdapter", "search_news", e)
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10), reraise=True)
     async def search_academic(
         self,
         query: str,

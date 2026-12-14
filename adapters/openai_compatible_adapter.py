@@ -1,15 +1,34 @@
 """OpenAI-compatible LLM adapter (works with xAI/Grok, OpenAI, and similar APIs)."""
 import json
 from typing import Any, TypeVar, Type
+from urllib.parse import urlparse
 
 import httpx
 from pydantic import BaseModel
-from tenacity import retry, stop_after_attempt, wait_exponential
+from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
 from ports.llm import LLMPort
 from domain.exceptions import AdapterError
 
 T = TypeVar("T", bound=BaseModel)
+
+
+def _worth_retrying(error: BaseException) -> bool:
+    """False for HTTP errors that will fail the same way again (bad key, unknown
+    model, bad request), so a model pool can move on at once."""
+    original = getattr(error, "original_error", error)
+    if isinstance(original, httpx.HTTPStatusError):
+        status = original.response.status_code
+        return status >= 500 or status in (408, 409, 429)
+    return True
+
+
+_RETRY = dict(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=2, max=20),
+    retry=retry_if_exception(_worth_retrying),
+    reraise=True,
+)
 
 
 class OpenAICompatibleAdapter(LLMPort):
@@ -43,9 +62,10 @@ class OpenAICompatibleAdapter(LLMPort):
         base_url = (base_url or "").strip().rstrip("/")
         if not base_url:
             return "https://api.x.ai/v1"
-        if base_url.endswith("/v1"):
-            return base_url
-        return f"{base_url}/v1"
+        # A bare host gets /v1; an explicit path (/v1, /openai/v1, /v1beta/openai) is kept.
+        if urlparse(base_url).path in ("", "/"):
+            return f"{base_url}/v1"
+        return base_url
 
     @property
     def model_name(self) -> str:
@@ -138,7 +158,7 @@ class OpenAICompatibleAdapter(LLMPort):
             raise ValueError("Unbalanced JSON object in model response")
         return text[start : start + end]
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=20), reraise=True)
+    @retry(**_RETRY)
     async def generate(
         self,
         prompt: str,
@@ -156,7 +176,7 @@ class OpenAICompatibleAdapter(LLMPort):
         except Exception as e:
             raise AdapterError("OpenAICompatibleAdapter", "generate", e)
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=20), reraise=True)
+    @retry(**_RETRY)
     async def generate_structured(
         self,
         prompt: str,
@@ -199,7 +219,7 @@ Respond ONLY with the JSON object, no other text, no markdown."""
         except Exception as e:
             raise AdapterError("OpenAICompatibleAdapter", "generate_structured", e)
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=20), reraise=True)
+    @retry(**_RETRY)
     async def generate_list(
         self,
         prompt: str,
