@@ -80,6 +80,8 @@ class Container:
 
             raw_models = (self.settings.llm_model or "").strip()
             provider_lower = self.settings.llm_provider.strip().lower()
+            if not self.settings.llm_base_url.strip():
+                raise ConfigError("LLM_BASE_URL is empty. Set it, or remove the line to use Groq's URL.")
             # The default base URL is Groq's. Never send another provider's key there.
             if provider_lower != "groq" and "llm_base_url" not in self.settings.model_fields_set:
                 raise ConfigError(

@@ -62,7 +62,8 @@ class OpenAICompatibleAdapter(LLMPort):
     def _normalize_base_url(base_url: str) -> str:
         base_url = (base_url or "").strip().rstrip("/")
         if not base_url:
-            return "https://api.x.ai/v1"
+            # Never fall back to some default host: the API key would go there.
+            raise ValueError("base_url is empty")
         # Keep a path that already names a version (/v1, /openai/v1, /v1beta/openai,
         # /api/paas/v4); otherwise add /v1 (bare hosts, /openai, /api).
         segments = urlparse(base_url).path.split("/")

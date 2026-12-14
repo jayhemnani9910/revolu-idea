@@ -47,3 +47,23 @@ def test_non_groq_provider_with_its_own_url_is_fine(tmp_path):
     )
 
     assert Container(settings).llm.model_name == "deepseek-chat"
+
+
+def test_blank_base_url_is_refused(tmp_path):
+    import pytest
+
+    settings = Settings(
+        _env_file=None, llm_provider="deepseek", llm_api_key="k", llm_model="m", llm_base_url="  ", output_dir=str(tmp_path)
+    )
+
+    with pytest.raises(ValueError, match="LLM_BASE_URL is empty"):
+        Container(settings).llm
+
+
+def test_adapter_has_no_default_host_for_an_empty_url():
+    import pytest
+
+    from adapters.openai_compatible_adapter import OpenAICompatibleAdapter
+
+    with pytest.raises(ValueError):
+        OpenAICompatibleAdapter(api_key="k", model_name="m", base_url="")
