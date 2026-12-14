@@ -215,7 +215,7 @@ Instructions:
     def _build_context(self, graph: CausalGraph, state: ResearchState) -> dict:
         """Per-edge claim, verdict, judge reasoning and top sources, grouped by verdict.
 
-        Kept short (reasoning cut, two links a side) so it fits free-tier token limits.
+        Kept short (reasoning cut, one link a side) so it fits free-tier token limits.
         """
         context: dict = {"verified": [], "falsified": [], "unclear": [], "untested": []}
 
@@ -227,9 +227,9 @@ Instructions:
 
             lines = [f"- {source_label} {edge.hypothesis} {target_label} (confidence {edge.confidence:.2f})"]
             if edge.judge_reasoning:
-                lines.append(f"  Judge: {edge.judge_reasoning[:250]}")
+                lines.append(f"  Judge: {edge.judge_reasoning[:200]}")
             for side, evidence in (("for", edge.supporting_evidence), ("against", edge.contradicting_evidence)):
-                for ev in rank_evidence(evidence, limit=2):
+                for ev in rank_evidence(evidence, limit=1):
                     lines.append(f"  Source {side}: {ev.source.url}")
             entry = "\n".join(lines)
 
