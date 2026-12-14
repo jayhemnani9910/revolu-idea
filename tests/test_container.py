@@ -24,3 +24,25 @@ def test_groq_auto_pool_uses_only_live_models(tmp_path):
     assert models[0] in ("openai/gpt-oss-120b", "openai/gpt-oss-20b")
     assert set(models) == {"openai/gpt-oss-120b", "openai/gpt-oss-20b"}
     assert not RETIRED_ON_GROQ & set(models)
+
+
+def test_non_groq_key_is_not_sent_to_the_default_groq_url(tmp_path, monkeypatch):
+    import pytest
+
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+    settings = Settings(llm_provider="deepseek", llm_api_key="k", llm_model="deepseek-chat", output_dir=str(tmp_path))
+
+    with pytest.raises(ValueError, match="LLM_BASE_URL"):
+        Container(settings).llm
+
+
+def test_non_groq_provider_with_its_own_url_is_fine(tmp_path):
+    settings = Settings(
+        llm_provider="deepseek",
+        llm_api_key="k",
+        llm_model="deepseek-chat",
+        llm_base_url="https://api.deepseek.com",
+        output_dir=str(tmp_path),
+    )
+
+    assert Container(settings).llm.model_name == "deepseek-chat"

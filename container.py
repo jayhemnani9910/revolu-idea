@@ -79,6 +79,12 @@ class Container:
 
             raw_models = (self.settings.llm_model or "").strip()
             provider_lower = self.settings.llm_provider.strip().lower()
+            # The default base URL is Groq's. Never send another provider's key there.
+            if provider_lower != "groq" and "llm_base_url" not in self.settings.model_fields_set:
+                raise ValueError(
+                    f"LLM_PROVIDER={self.settings.llm_provider} needs LLM_BASE_URL. "
+                    "The default URL is Groq's, so the key was not sent anywhere."
+                )
             if raw_models.lower() in {"auto", "all"}:
                 if provider_lower == "groq":
                     models = list(DEFAULT_GROQ_CHAT_MODEL_POOL)
