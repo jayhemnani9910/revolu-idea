@@ -43,3 +43,43 @@ def test_wikipedia_fallback_does_not_block_event_loop(monkeypatch):
 
     assert [c.url for c in citations] == [page.url]
     assert ticks >= 5
+
+
+def test_parallel_searches_hit_ddg_one_at_a_time():
+    class SlowDDGS:
+        def __init__(self):
+            self.in_flight = 0
+            self.max_in_flight = 0
+
+        def text(self, **kwargs):
+            self.in_flight += 1
+            self.max_in_flight = max(self.max_in_flight, self.in_flight)
+            time.sleep(0.05)
+            self.in_flight -= 1
+            return [{"href": "https://a.org", "title": "t", "body": "b"}]
+
+    adapter = DuckDuckGoSearchAdapter(delay=0)
+    adapter._ddgs = SlowDDGS()
+
+    async def run():
+        await asyncio.gather(adapter.search("one"), adapter.search("two"), adapter.search("three"))
+
+    asyncio.run(run())
+
+    assert adapter._ddgs.max_in_flight == 1
+
+
+def test_academic_search_has_no_general_fallbacks(monkeypatch):
+    calls: list[str] = []
+
+    class CountingEmptyDDGS:
+        def text(self, **kwargs):
+            calls.append(kwargs["query"])
+            return []
+
+    monkeypatch.setattr(wikipedia, "search", lambda *a, **k: (_ for _ in ()).throw(AssertionError("wikipedia called")))
+    adapter = DuckDuckGoSearchAdapter(delay=0)
+    adapter._ddgs = CountingEmptyDDGS()
+
+    assert asyncio.run(adapter.search_academic("sleep memory")) == []
+    assert len(calls) == 1

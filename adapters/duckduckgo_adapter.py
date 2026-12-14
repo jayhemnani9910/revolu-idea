@@ -27,6 +27,16 @@ class DuckDuckGoSearchAdapter(SearchPort):
         self._ddgs = DDGS()
         self._max_retries = max_retries
         self._delay = delay
+        # Red and blue teams search at the same time; one DDGS client, one call at a time.
+        self._lock = asyncio.Lock()
+
+    async def _ddg_call(self, fn):
+        """Run one blocking DDGS call in a thread, one at a time, `delay` seconds apart."""
+        async with self._lock:
+            try:
+                return await asyncio.to_thread(fn)
+            finally:
+                await asyncio.sleep(self._delay)  # be polite before the next call
 
     @property
     def provider_name(self) -> str:
@@ -37,21 +47,23 @@ class DuckDuckGoSearchAdapter(SearchPort):
         query: str,
         max_results: int = 5,
         search_depth: str = "basic",
+        allow_fallback: bool = True,
     ) -> List[Citation]:
         """
         Execute a standard web search using DuckDuckGo.
+        allow_fallback: on no results, retry with keywords, then Wikipedia.
         """
         # DuckDuckGo rate limiting handling (simple backoff)
         for attempt in range(self._max_retries):
             try:
                 # DDGS operations are synchronous (and often generator-based), so run in a thread and materialize.
-                results = await asyncio.to_thread(
+                results = await self._ddg_call(
                     lambda: list(self._ddgs.text(query=query, max_results=max_results))
                 )
 
                 # Fallback: if no results, try aggressive keyword extraction
                 simplified_query = ""
-                if not results:
+                if not results and allow_fallback:
                     words = query.split()
                     # simple stoplist
                     stoplist = {"the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for", "of", "with", "by", "is", "are", "was", "were", "be", "been", "that", "which", "who", "whom", "this", "these", "those", "hypothesis", "causal", "relationship", "between", "leading", "contributes", "indicates"}
@@ -61,14 +73,14 @@ class DuckDuckGoSearchAdapter(SearchPort):
                     
                     if simplified_query and simplified_query != query:
                         print(f"  -> Fallback search (DDG): '{simplified_query}'")
-                        results = await asyncio.to_thread(
+                        results = await self._ddg_call(
                             lambda: list(
                                 self._ddgs.text(query=simplified_query, max_results=max_results)
                             )
                         )
 
                 # Final Fallback: Wikipedia
-                if not results:
+                if not results and allow_fallback:
                     try:
                         wiki_query = simplified_query or query
                         print(f"  -> Fallback search (Wikipedia): '{wiki_query}'")
@@ -87,8 +99,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
                         access_date=datetime.now(),
                         domain=self._extract_domain(res.get("href", ""))
                     ))
-                
-                await asyncio.sleep(self._delay) # Be polite
+
                 return citations
 
             except Exception as e:
@@ -123,7 +134,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
                 # We map days_back to roughly 'w' or 'm'
                 time_range = "w" if days_back <= 7 else "m"
                 
-                results = await asyncio.to_thread(
+                results = await self._ddg_call(
                     lambda: list(
                         self._ddgs.news(
                             query=query,
@@ -143,8 +154,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
                         access_date=datetime.now(),
                         domain=res.get("source", "News")
                     ))
-                
-                await asyncio.sleep(self._delay)
+
                 return citations
 
             except Exception as e:
@@ -162,7 +172,8 @@ class DuckDuckGoSearchAdapter(SearchPort):
         Simulate academic search by appending 'site:arxiv.org OR site:edu ...'
         """
         academic_query = f"{query} (site:arxiv.org OR site:edu OR site:ac.uk OR filetype:pdf)"
-        return await self.search(academic_query, max_results)
+        # No keyword or Wikipedia fallback: those would pass off general pages as academic.
+        return await self.search(academic_query, max_results, allow_fallback=False)
 
     def _extract_domain(self, url: str) -> str:
         try:
