@@ -46,11 +46,10 @@ class ExaSearchAdapter(SearchPort):
             # Exa supports different search types
             # Use neural search for semantic understanding
             response = await asyncio.to_thread(
-                self.client.search_and_contents,
+                self.client.search,
                 query=query,
                 num_results=max_results,
-                text={"max_characters": 1000},
-                use_autoprompt=True,  # Let Exa optimize the query
+                contents={"text": {"max_characters": 1000}},
             )
 
             citations = []
@@ -94,10 +93,10 @@ class ExaSearchAdapter(SearchPort):
             start_date = end_date - timedelta(days=days_back)
 
             response = await asyncio.to_thread(
-                self.client.search_and_contents,
+                self.client.search,
                 query=query,
                 num_results=max_results,
-                text={"max_characters": 1000},
+                contents={"text": {"max_characters": 1000}},
                 start_published_date=start_date.strftime("%Y-%m-%d"),
                 end_published_date=end_date.strftime("%Y-%m-%d"),
                 category="news",
@@ -137,14 +136,13 @@ class ExaSearchAdapter(SearchPort):
     ) -> list[Citation]:
         """Search academic/scholarly sources."""
         try:
-            # Exa has category support for research papers
+            # Exa's "publication" category covers papers and journals
             response = await asyncio.to_thread(
-                self.client.search_and_contents,
+                self.client.search,
                 query=query,
                 num_results=max_results,
-                text={"max_characters": 1000},
-                category="research paper",
-                use_autoprompt=True,
+                contents={"text": {"max_characters": 1000}},
+                category="publication",
             )
 
             citations = []
