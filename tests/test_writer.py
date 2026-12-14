@@ -34,8 +34,33 @@ def test_writer_prompt_includes_falsified_edges():
     asyncio.run(WriterNode(llm)(state))
 
     prompt = llm.prompts[0]
-    assert "Label A -> Label B: VERIFIED" in prompt
-    assert "Label B -> Label C: FALSIFIED" in prompt
+    verified, falsified = prompt.split("=== FALSIFIED")
+    assert "Label A raises Label B" in verified
+    assert "Label B lowers Label C" in falsified.split("=== UNCLEAR")[0]
+
+
+def test_writer_prompt_has_reasoning_sources_and_untested_edges():
+    from domain.models import Citation, Evidence
+
+    graph = _graph()
+    edge = graph.get_edge("a", "b")
+    edge.judge_reasoning = "two cohort studies agree"
+    edge.add_evidence(
+        Evidence(content="x", source=Citation(url="https://study.org/1", title="t", snippet="x"), supports_hypothesis=True)
+    )
+    graph.add_node(CausalNode(id="d", label="Label D"))
+    graph.add_edge(CausalEdge(source_id="c", target_id="d", hypothesis="shapes"))  # PROPOSED
+    llm = RecordingLLM()
+    state = create_initial_state("q")
+    state["causal_graph"] = graph
+
+    asyncio.run(WriterNode(llm)(state))
+
+    prompt = llm.prompts[0]
+    assert "Judge: two cohort studies agree" in prompt
+    assert "Source for: https://study.org/1" in prompt
+    assert "Label C shapes Label D" in prompt.split("=== NOT INVESTIGATED")[1]
+    assert "Cite only the source URLs listed above" in prompt
 
 
 def test_detailed_findings_list_sources_with_links():

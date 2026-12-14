@@ -126,13 +126,16 @@ QUERY: {state['root_query']}
 === FALSIFIED (evidence contradicts the link) ===
 {context['falsified']}
 
-=== UNVERIFIED HYPOTHESES ===
+=== UNCLEAR (investigated, evidence mixed or thin) ===
 {context['unclear']}
+
+=== NOT INVESTIGATED (run stopped before these) ===
+{context['untested']}
 
 Instructions:
 1. Summarize the key findings in 2-3 paragraphs.
-2. State clearly what is known, what was disproven, and what remains unclear.
-3. Do not invent information.
+2. State clearly what is known, what was disproven, what remains unclear, and what was not checked.
+3. Do not invent information. Cite only the source URLs listed above.
 """
 
         try:
@@ -210,40 +213,37 @@ Instructions:
             return report
 
     def _build_context(self, graph: CausalGraph, state: ResearchState) -> dict:
-        """Build context string from graph for the prompt."""
-        context = {
-            "verified": [],
-            "falsified": [],
-            "unclear": [],
-        }
+        """Per-edge claim, verdict, judge reasoning and top sources, grouped by verdict.
+
+        Kept short (reasoning cut, two links a side) so it fits free-tier token limits.
+        """
+        context: dict = {"verified": [], "falsified": [], "unclear": [], "untested": []}
 
         for edge in graph.edges:
             source = graph.get_node(edge.source_id)
             target = graph.get_node(edge.target_id)
-
             source_label = source.label if source else edge.source_id
             target_label = target.label if target else edge.target_id
 
-            entry = (
-                f"- {source_label} -> {target_label}: {edge.status} (Conf: {edge.confidence:.2f})"
-            )
-            
-            # Ultra-minimal context for free tier rate limits
-            # Removed reasoning and evidence details entirely
-            
+            lines = [f"- {source_label} {edge.hypothesis} {target_label} (confidence {edge.confidence:.2f})"]
+            if edge.judge_reasoning:
+                lines.append(f"  Judge: {edge.judge_reasoning[:250]}")
+            for side, evidence in (("for", edge.supporting_evidence), ("against", edge.contradicting_evidence)):
+                for ev in rank_evidence(evidence, limit=2):
+                    lines.append(f"  Source {side}: {ev.source.url}")
+            entry = "\n".join(lines)
+
             if edge.status == "VERIFIED":
                 context["verified"].append(entry)
             elif edge.status == "FALSIFIED":
                 context["falsified"].append(entry)
+            elif edge.status in ("PROPOSED", "INVESTIGATING"):
+                context["untested"].append(entry)
             else:
                 context["unclear"].append(entry)
 
-        # Convert lists to strings
         for key in context:
-            if context[key]:
-                context[key] = "\n\n".join(context[key])
-            else:
-                context[key] = "None found."
+            context[key] = "\n\n".join(context[key]) if context[key] else "None."
 
         return context
 
