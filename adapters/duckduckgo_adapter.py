@@ -5,6 +5,7 @@ from typing import List
 
 from ports.search import SearchPort
 from domain.models import Citation
+from domain.exceptions import AdapterError
 
 
 class DuckDuckGoSearchAdapter(SearchPort):
@@ -61,6 +62,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
         allow_fallback: on no results, retry with keywords, then Wikipedia.
         """
         # DuckDuckGo rate limiting handling (simple backoff)
+        last_error: Exception | None = None
         for attempt in range(self._max_retries):
             try:
                 # DDGS operations are synchronous (and often generator-based), so run in a thread and materialize.
@@ -111,9 +113,12 @@ class DuckDuckGoSearchAdapter(SearchPort):
 
             except Exception as e:
                 print(f"DDG Search warning (attempt {attempt+1}): {e}")
-                await asyncio.sleep(2 * (attempt + 1))
-        
-        return []
+                last_error = e
+                if attempt + 1 < self._max_retries:
+                    await asyncio.sleep(2 * (attempt + 1))
+
+        # Every attempt failed: say so, instead of looking like an empty result.
+        raise AdapterError("DuckDuckGoSearchAdapter", "search", last_error)
 
     @staticmethod
     def _wikipedia_lookup(query: str) -> list[dict]:
@@ -135,6 +140,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
         """
         Execute a news search using DuckDuckGo.
         """
+        last_error: Exception | None = None
         for attempt in range(self._max_retries):
             try:
                 # 'd' parameter controls time range (e.g., 'w' for week, 'm' for month)
@@ -166,9 +172,12 @@ class DuckDuckGoSearchAdapter(SearchPort):
 
             except Exception as e:
                 print(f"DDG News warning (attempt {attempt+1}): {e}")
-                await asyncio.sleep(2 * (attempt + 1))
-        
-        return []
+                last_error = e
+                if attempt + 1 < self._max_retries:
+                    await asyncio.sleep(2 * (attempt + 1))
+
+        # Every attempt failed: say so, instead of looking like an empty result.
+        raise AdapterError("DuckDuckGoSearchAdapter", "search_news", last_error)
 
     async def search_academic(
         self,

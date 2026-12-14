@@ -101,3 +101,26 @@ def test_no_results_from_ddgs_is_an_empty_search_not_an_error(monkeypatch):
     # falls through to the Wikipedia fallback instead of failing
     assert [c.url for c in asyncio.run(adapter.search("some niche query"))] == [page.url]
     assert asyncio.run(adapter.search_academic("some niche query")) == []
+
+
+def test_search_raises_after_all_retries_fail(monkeypatch):
+    import pytest
+
+    from domain.exceptions import AdapterError
+
+    class BrokenDDGS:
+        def text(self, **kwargs):
+            raise RuntimeError("202 Ratelimit")
+
+    sleeps: list[float] = []
+
+    async def fake_sleep(seconds):
+        sleeps.append(seconds)
+
+    adapter = DuckDuckGoSearchAdapter(max_retries=3, delay=0)
+    adapter._ddgs = BrokenDDGS()
+    monkeypatch.setattr("adapters.duckduckgo_adapter.asyncio.sleep", fake_sleep)
+
+    with pytest.raises(AdapterError):
+        asyncio.run(adapter.search("q"))
+    assert [s for s in sleeps if s] == [2, 4]  # backoff waits; none after the last attempt
