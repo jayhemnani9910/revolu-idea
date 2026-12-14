@@ -66,3 +66,6 @@ graphify-out/
 AGENTS.md
 .github/copilot-instructions.md
 CLAUDE.md
+
+# Local run notes
+.proj/
