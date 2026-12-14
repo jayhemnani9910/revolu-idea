@@ -122,3 +122,17 @@ def test_long_source_titles_are_cut():
     line = WriterNode._source_line(ev)
 
     assert line.startswith("- [" + "T" * 99 + "…](https://a.org)")
+
+
+def test_source_links_survive_newlines_and_parentheses():
+    from domain.models import Citation, Evidence
+
+    ev = Evidence(
+        content="x",
+        source=Citation(url="https://a.org/wiki/X_(y) z", title="Line one\nline two", snippet="x"),
+        supports_hypothesis=True,
+    )
+
+    line = WriterNode._source_line(ev)
+
+    assert line.startswith("- [Line one line two](https://a.org/wiki/X_%28y%29%20z)")

@@ -401,9 +401,11 @@ Instructions:
     @staticmethod
     def _source_line(evidence: Evidence) -> str:
         """Markdown bullet linking to the source."""
-        title = evidence.source.title.replace("[", "(").replace("]", ")") or evidence.source.domain
+        title = " ".join(evidence.source.title.split()).replace("[", "(").replace("]", ")")
+        title = title or evidence.source.domain or evidence.source.url
         if len(title) > 100:  # some search results run several titles together
             title = title[:99].rstrip() + "…"
-        url = evidence.source.url
+        # Characters that would end the markdown link early.
+        url = evidence.source.url.replace(" ", "%20").replace("(", "%28").replace(")", "%29")
         link = f"[{title}]({url})" if url else title
         return f"- {link} ({evidence.source.domain or 'unknown'}, credibility {evidence.source.credibility_score:.1f})"
