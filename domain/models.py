@@ -52,8 +52,8 @@ class Evidence(BaseModel):
     )
 
 
-def rank_evidence(evidence: list[Evidence], limit: int) -> list[Evidence]:
-    """Highest relevance first, one item per URL, at most `limit` items.
+def rank_evidence(evidence: list[Evidence], limit: int | None) -> list[Evidence]:
+    """Highest relevance first, one item per URL, at most `limit` items (None: all).
 
     The judge and the report both use this, so the sources a report shows are
     among the ones the judge read.
@@ -66,7 +66,7 @@ def rank_evidence(evidence: list[Evidence], limit: int) -> list[Evidence]:
             continue
         seen.add(key)
         ranked.append(ev)
-        if len(ranked) == limit:
+        if limit is not None and len(ranked) >= limit:
             break
     return ranked
 

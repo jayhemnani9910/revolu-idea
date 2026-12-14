@@ -44,7 +44,7 @@ def test_judge_reads_best_evidence_first_one_per_url():
     asyncio.run(DialecticalJudgeNode(llm)(_state(supporting, [_ev("https://c.org", 0.5, False)])))
 
     prompt = llm.prompts[0]
-    assert '<evidence id="S1" credibility="0.9" url="https://best.org">' in prompt
+    assert '<evidence id="S1" credibility="0.9" url="https://best.org"' in prompt
     assert prompt.count('url="https://best.org"') == 1
     assert '<evidence id="S5"' in prompt and '<evidence id="S6"' not in prompt
 
@@ -75,3 +75,38 @@ def test_judge_flags_sources_found_by_both_teams():
 
     assert "found by BOTH searches" in llm.prompts[0]
     assert "- https://same.org" in llm.prompts[0]
+
+
+def test_judge_sees_titles_and_more_than_a_snippet():
+    long_text = "word " * 150  # 750 chars
+    ev = _ev("https://x.org", 0.5, True, long_text)
+    ev.source.title = 'A "big" <study>'
+    llm = RecordingLLM()
+
+    asyncio.run(DialecticalJudgeNode(llm)(_state([ev], [_ev("https://y.org", 0.5, False)])))
+
+    prompt = llm.prompts[0]
+    assert "title=\"A 'big' &lt;study&gt;\"" in prompt
+    assert ("word " * 120).strip() in prompt
+
+
+def test_second_round_evidence_is_not_crowded_out():
+    state = _state([_ev("https://new.org", 0.5, True)], [_ev("https://c.org", 0.5, False)])
+    edge = state["focus_edge"]
+    for i in range(5):
+        edge.add_evidence(_ev(f"https://old{i}.edu", 0.9, True, f"old {i}"))
+    llm = RecordingLLM()
+
+    asyncio.run(DialecticalJudgeNode(llm)(state))
+
+    assert 'url="https://new.org"' in llm.prompts[0]
+
+
+def test_copies_of_one_page_count_as_one_source():
+    same = [_ev("https://one.org", 0.5, True, f"copy {i}") for i in range(3)]
+    llm = RecordingLLM()
+
+    result = asyncio.run(DialecticalJudgeNode(llm)(_state(same, [])))
+
+    assert llm.prompts == []  # never reached the LLM
+    assert "UNCLEAR" in result["audit_feedback"][0]

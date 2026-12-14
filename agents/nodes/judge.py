@@ -94,8 +94,10 @@ class DialecticalJudgeNode:
             return {"audit_feedback": ["Judge: No edge to adjudicate"]}
 
         # This round's evidence plus what earlier rounds on this edge already found.
-        supporting = list(state.get("supporting_evidence", [])) + edge.supporting_evidence
-        contradicting = list(state.get("contradicting_evidence", [])) + edge.contradicting_evidence
+        new_supporting = list(state.get("supporting_evidence", []))
+        new_contradicting = list(state.get("contradicting_evidence", []))
+        supporting = new_supporting + edge.supporting_evidence
+        contradicting = new_contradicting + edge.contradicting_evidence
 
         print(f"--- Judge: Adjudicating '{edge.edge_label}' ---")
         print(f"    Evidence: {len(supporting)} supporting, {len(contradicting)} contradicting")
@@ -109,13 +111,19 @@ class DialecticalJudgeNode:
                 )
 
         # Check if we have enough evidence
-        total_evidence = len(supporting) + len(contradicting)
+        # Distinct sources: three copies of one page are still one source.
+        total_evidence = len(rank_evidence(supporting, limit=None)) + len(rank_evidence(contradicting, limit=None))
         if total_evidence < self.min_evidence_for_verdict:
             # Insufficient evidence - mark as unclear
             return self._insufficient_evidence(edge, state)
 
         # Generate judgment
-        judgment = await self._adjudicate(edge, supporting, contradicting, state)
+        judgment = await self._adjudicate(
+            edge,
+            self._pick_for_prompt(new_supporting, supporting),
+            self._pick_for_prompt(new_contradicting, contradicting),
+            state,
+        )
 
         # Update the edge in the graph
         updated_edge = self._update_edge(edge, judgment, supporting, contradicting)
@@ -222,12 +230,25 @@ Provide your reasoning and confidence level.
         blocks = []
         for i, ev in enumerate(ranked, 1):
             # Escape angle brackets so page text cannot close the tag early.
-            content = ev.content[:300].replace("<", "&lt;").replace(">", "&gt;")
+            title = ev.source.title.replace("<", "&lt;").replace(">", "&gt;").replace('"', "'")
+            content = ev.content[:600].replace("<", "&lt;").replace(">", "&gt;")
             blocks.append(
                 f'<evidence id="{prefix}{i}" credibility="{ev.source.credibility_score:.1f}" '
-                f'url="{ev.source.url}">\n{content}\n</evidence>'
+                f'url="{ev.source.url}" title="{title}">\n{content}\n</evidence>'
             )
         return "\n\n".join(blocks)
+
+    @staticmethod
+    def _pick_for_prompt(new: list[Evidence], everything: list[Evidence], limit: int = 5) -> list[Evidence]:
+        """Up to 3 of this round's best items first, then the best of the rest.
+
+        Without the reserved slots, a second round's new pages lose to the first
+        round's high-credibility ones and the judge rereads the same five.
+        """
+        picked = rank_evidence(new, limit=3)
+        seen = {ev.source.url or ev.content for ev in picked}
+        rest = [ev for ev in everything if (ev.source.url or ev.content) not in seen]
+        return picked + rank_evidence(rest, limit=limit - len(picked))
 
     @staticmethod
     def _found_by_both(supporting: list[Evidence], contradicting: list[Evidence]) -> list[str]:
