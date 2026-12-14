@@ -23,22 +23,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Credibility scores match whole hosts (`nature.com.evil.xyz` no longer counts as nature.com); DuckDuckGo results use them.
 - Planner sends the model a typed schema and accepts loose `node_type` values and `from`/`to` edge keys.
 - CI uses actions/checkout and actions/setup-python v7.
+- Findings are counted once per causal edge. The writer's key points stay in the section text instead of being counted as extra findings.
+- DuckDuckGo raises after every retry fails, so a rate-limited search counts as failed instead of empty.
 
 ### Fixed
 - Exa search works with exa-py 2.x.
 - Model-pool fallback now switches models after one exhausts its retries.
 - High `MAX_RECURSION_DEPTH` no longer hits LangGraph's recursion limit.
-- Writer prompt includes falsified edges; key points get the verdict of the edge they name.
+- Writer prompt includes falsified edges.
 - A failed planner no longer produces an empty report; the CLI exits 1 when no report is made.
 - Wikipedia fallback no longer blocks the event loop.
 - A non-Groq `LLM_PROVIDER` without `LLM_BASE_URL` stops instead of sending its key to Groq's URL.
 - Config mistakes print one line and exit 2 instead of a traceback.
 - An edge stays UNCLEAR when every search on one side failed, instead of getting an uncontested verdict.
 - ddgs's "No results found." counts as an empty search, so the keyword and Wikipedia fallbacks run.
+- The supporter keeps its general results when the academic top-up search fails.
 - Base URLs with a version in the path (`/v1beta/openai`, `/api/paas/v4`) are kept as given.
 
-### Changed (findings count)
-- Findings are counted once per causal edge. The writer's key points stay in the section text instead of being counted as extra findings.
 
 ### Removed
 - GitHub Models provider and its `auto` pool. GitHub retired GitHub Models on 2026-07-30 (https://github.blog/changelog/2026-07-30-github-models-is-now-retired/). `.env.example` now starts with Groq.

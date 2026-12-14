@@ -52,7 +52,7 @@ User query
 
 The adversary (red team) looks for evidence that the link is wrong. The supporter (blue team) looks for evidence that it holds. The two run in parallel with `asyncio.gather`. The judge reads both piles and gives a verdict. An edge left UNCLEAR can be picked again, up to `MAX_INVESTIGATIONS_PER_EDGE` times.
 
-The report has a summary, sections with verdict-tagged findings, the causal graph as a Mermaid diagram (GitHub renders it), a block per causal edge (claim, status, evidence counts, judge reasoning, and the top source links found by each side's search), the method, run stats including failed searches, and limitations.
+The report has a summary, sections written from the verdicts, the causal graph as a Mermaid diagram (GitHub renders it), a block per causal edge, which is also the findings count (claim, status, evidence counts, judge reasoning, and the top source links found by each side's search), the method, run stats including failed searches, and limitations.
 
 A source is listed under the side whose search found it. That is not a check that the page agrees with that side; the judge reads the text and decides.
 
