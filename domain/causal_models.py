@@ -203,26 +203,37 @@ class CausalGraph(BaseModel):
         return summary
 
     def to_mermaid(self) -> str:
-        """Export graph as Mermaid diagram syntax."""
+        """Export graph as Mermaid diagram syntax.
+
+        Node ids and labels come from the LLM, so ids are replaced with n0, n1, ...
+        and all text is quoted, keeping the diagram valid whatever the labels hold.
+        """
+        def quote(text: str) -> str:
+            return '"' + text.replace('"', "#quot;").replace("\n", " ") + '"'
+
+        safe_id = {node.id: f"n{i}" for i, node in enumerate(self.nodes)}
         lines = ["graph TD"]
 
-        # Add nodes
         for node in self.nodes:
+            label = quote(node.label)
             shape = {
-                "OUTCOME": f"(({node.label}))",
-                "CONFOUNDER": f"[/{node.label}/]",
-                "MEDIATOR": f"{{{{{node.label}}}}}",
-            }.get(node.node_type, f"[{node.label}]")
-            lines.append(f"    {node.id}{shape}")
+                "OUTCOME": f"(({label}))",
+                "CONFOUNDER": f"[/{label}/]",
+                "MEDIATOR": f"{{{{{label}}}}}",
+            }.get(node.node_type, f"[{label}]")
+            lines.append(f"    {safe_id[node.id]}{shape}")
 
-        # Add edges with status colors
+        # Arrow style shows the verdict: solid = verified/proposed, x = falsified, dotted = unclear.
         for edge in self.edges:
+            if edge.source_id not in safe_id or edge.target_id not in safe_id:
+                continue
             style = {
                 "VERIFIED": "-->",
                 "FALSIFIED": "-.-x",
                 "UNCLEAR": "-.->",
                 "PROPOSED": "-->",
             }.get(edge.status, "-->")
-            lines.append(f"    {edge.source_id} {style}|{edge.hypothesis}| {edge.target_id}")
+            label = quote(f"{edge.hypothesis} ({edge.status.lower()})")
+            lines.append(f"    {safe_id[edge.source_id]} {style}|{label}| {safe_id[edge.target_id]}")
 
         return "\n".join(lines)

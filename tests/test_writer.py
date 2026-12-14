@@ -60,3 +60,16 @@ def test_detailed_findings_list_sources_with_links():
     assert section.content.count("https://src1.org/p") == 1  # same URL listed once
     assert "https://src0.org/p" in section.content
     assert section.findings[0].supporting_evidence[0].source.url == "https://src1.org/p"
+
+
+def test_report_includes_mermaid_causal_graph():
+    llm = RecordingLLM()
+    state = create_initial_state("q")
+    state["causal_graph"] = _graph()
+
+    report = asyncio.run(WriterNode(llm)(state))["final_report"]
+    markdown = report.to_markdown()
+
+    assert "## Causal Graph" in markdown
+    assert "```mermaid\ngraph TD\n" in markdown
+    assert 'n1 -.-x|"lowers (falsified)"| n2' in markdown

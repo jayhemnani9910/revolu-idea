@@ -153,6 +153,7 @@ Instructions:
 
             # Add deterministic findings based on the current causal graph so the
             # report's verification metrics reflect actual edge verdicts.
+            report.add_section(self._build_graph_section(graph))
             report.add_section(self._build_detailed_findings_section(graph))
 
             # Add methodology section
@@ -188,6 +189,7 @@ Instructions:
                 verification_status=self._determine_status(graph),
             )
 
+            report.add_section(self._build_graph_section(graph))
             report.add_section(self._build_detailed_findings_section(graph))
             report.add_section(
                 ResearchSection(
@@ -371,6 +373,19 @@ Instructions:
             title="Detailed Causal Findings",
             content="\n".join(lines).strip(),
             findings=findings,
+        )
+
+    @staticmethod
+    def _build_graph_section(graph: CausalGraph) -> ResearchSection:
+        """The causal DAG as a Mermaid diagram (GitHub and most viewers render it)."""
+        if not graph.nodes:
+            return ResearchSection(title="Causal Graph", content="No causal graph was built.")
+        return ResearchSection(
+            title="Causal Graph",
+            content=(
+                "Solid arrow: verified or not yet checked. Crossed: falsified. Dotted: unclear.\n\n"
+                f"```mermaid\n{graph.to_mermaid()}\n```"
+            ),
         )
 
     @staticmethod
