@@ -1,5 +1,4 @@
 """Writer Node - Synthesizes verified findings into a research report."""
-import re
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -7,7 +6,7 @@ from pydantic import BaseModel, Field
 from ports.llm import LLMPort
 from agents.state import ResearchState
 from domain.models import Evidence, ResearchReport, ResearchSection, ResearchFinding, rank_evidence
-from domain.causal_models import CausalGraph, CausalNode
+from domain.causal_models import CausalGraph
 
 
 SYSTEM_PROMPT = """You are a Technical Research Writer.
@@ -26,13 +25,6 @@ Report structure:
 - Detailed Analysis by causal relationship
 - Methodology note
 - Limitations and caveats"""
-
-
-def _names_node(text: str, node: CausalNode) -> bool:
-    """True if lowercased text mentions the node's label or id as whole words."""
-    return any(
-        re.search(rf"\b{re.escape(name.lower())}\b", text) for name in (node.label, node.id) if name
-    )
 
 
 class SectionContent(BaseModel):
@@ -155,10 +147,12 @@ Instructions:
 
             # Add sections with findings
             for section_content in outline.sections:
+                # Key points stay prose. Findings come only from graph edges below,
+                # so each causal claim is counted once.
+                bullets = "\n".join(f"- {point}" for point in section_content.key_points)
                 section = ResearchSection(
                     title=section_content.title,
-                    content=section_content.content,
-                    findings=self._extract_findings(section_content, graph),
+                    content=f"{section_content.content}\n\n{bullets}".strip(),
                 )
                 report.add_section(section)
 
@@ -264,32 +258,6 @@ Instructions:
             return "PARTIALLY_VERIFIED"
 
         return "DRAFT"
-
-    def _extract_findings(
-        self,
-        section_content: SectionContent,
-        graph: CausalGraph,
-    ) -> list[ResearchFinding]:
-        """Extract findings from section content."""
-        findings = []
-
-        # A key point takes the verdict of the edge whose two ends it names (label or id).
-        # Naming one end is not enough: a node usually sits on several edges.
-        for point in section_content.key_points:
-            text = point.lower()
-            verdict = "UNVERIFIED"
-            confidence = 0.0
-            for edge in graph.edges:
-                nodes = (graph.get_node(edge.source_id), graph.get_node(edge.target_id))
-                if all(node and _names_node(text, node) for node in nodes):
-                    if edge.status in ("VERIFIED", "FALSIFIED"):
-                        verdict = edge.status
-                    confidence = edge.confidence
-                    break
-
-            findings.append(ResearchFinding(claim=point, verdict=verdict, confidence=confidence))
-
-        return findings
 
     def _generate_methodology(self, state: ResearchState) -> str:
         """Generate methodology section content."""

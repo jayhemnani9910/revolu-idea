@@ -100,18 +100,19 @@ def test_report_includes_mermaid_causal_graph():
     assert 'n1 -.-x|"lowers (falsified)"| n2' in markdown
 
 
-def test_key_point_takes_verdict_of_the_edge_it_names():
-    graph = _graph()
-    section = SectionContent(
-        title="t",
-        content="c",
-        key_points=["Label B lowers Label C", "Label A matters"],
-    )
+def test_findings_are_counted_once_per_edge():
+    class OutlineLLM(RecordingLLM):
+        async def generate_structured(self, prompt, schema, system_prompt=None, temperature=0.0):
+            section = SectionContent(title="Money", content="Burn matters.", key_points=["Label A raises Label B"])
+            return ReportOutline(summary="s", sections=[section])
 
-    findings = WriterNode(RecordingLLM())._extract_findings(section, graph)
+    state = create_initial_state("q")
+    state["causal_graph"] = _graph()
 
-    assert findings[0].verdict == "FALSIFIED"
-    assert findings[1].verdict == "UNVERIFIED"  # names only one end of an edge
+    report = asyncio.run(WriterNode(OutlineLLM())(state))["final_report"]
+
+    assert report.total_findings == 2
+    assert "Burn matters.\n\n- Label A raises Label B" in report.to_markdown()
 
 
 def test_long_source_titles_are_cut():

@@ -16,7 +16,7 @@ def test_mock_run_writes_report(tmp_path):
 
     assert report.topic == "Why do startups fail?"
     assert report.verification_status == "VERIFIED"
-    assert report.total_findings == 6
+    assert report.total_findings == 3  # one per causal edge
 
     path = Path(asyncio.run(container.storage.save_report(report)))
     assert path.exists()

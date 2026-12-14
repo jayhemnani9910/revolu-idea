@@ -37,6 +37,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - ddgs's "No results found." counts as an empty search, so the keyword and Wikipedia fallbacks run.
 - Base URLs with a version in the path (`/v1beta/openai`, `/api/paas/v4`) are kept as given.
 
+### Changed (findings count)
+- Findings are counted once per causal edge. The writer's key points stay in the section text instead of being counted as extra findings.
+
 ### Removed
 - GitHub Models provider and its `auto` pool. GitHub retired GitHub Models on 2026-07-30 (https://github.blog/changelog/2026-07-30-github-models-is-now-retired/). `.env.example` now starts with Groq.
 
