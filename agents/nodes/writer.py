@@ -112,15 +112,18 @@ Write a SHORT research summary based on these verified findings:
 
 QUERY: {state['root_query']}
 
-=== FINDINGS ===
-{context['verified'] if context['verified'] else 'No verified relationships found.'}
+=== VERIFIED ===
+{context['verified']}
+
+=== FALSIFIED (evidence contradicts the link) ===
+{context['falsified']}
 
 === UNVERIFIED HYPOTHESES ===
-{context['unclear'] if context['unclear'] else 'None.'}
+{context['unclear']}
 
 Instructions:
 1. Summarize the key findings in 2-3 paragraphs.
-2. State clearly what is known and what remains unclear.
+2. State clearly what is known, what was disproven, and what remains unclear.
 3. Do not invent information.
 """
 
