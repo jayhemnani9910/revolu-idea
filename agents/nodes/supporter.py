@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 from ports.llm import LLMPort
 from ports.search import SearchPort
-from agents.state import ResearchState, compute_action_hash
+from agents.state import ResearchState, compute_action_hash, research_context
 from domain.models import Evidence
 
 
@@ -135,6 +135,8 @@ class SupporterResearcherNode:
 Generate search queries to find evidence that SUPPORTS this causal hypothesis:
 
 HYPOTHESIS: {source_label} {edge.hypothesis} {target_label}
+{research_context(state, edge)}
+Keep to this question's context (entities, place, time frame).
 
 Your queries should search for:
 1. Peer-reviewed studies demonstrating causal relationship

@@ -148,3 +148,18 @@ def compute_action_hash(action: str, params: dict) -> str:
     param_str = json.dumps(params, sort_keys=True, default=str)
     content = f"{action}:{param_str}"
     return hashlib.md5(content.encode()).hexdigest()[:16]
+
+
+def research_context(state: ResearchState, edge: CausalEdge) -> str:
+    """The user's question, the goal and the two variables' descriptions, for prompts
+    about one edge. Short node labels alone lose the entity and time frame."""
+    lines = [f"QUESTION: {state.get('root_query', '')}"]
+    goal = state.get("research_goal") or ""
+    if goal and goal != state.get("root_query"):
+        lines.append(f"RESEARCH GOAL: {goal}")
+    graph = state.get("causal_graph")
+    for node_id in (edge.source_id, edge.target_id):
+        node = graph.get_node(node_id) if graph else None
+        if node and node.description:
+            lines.append(f"{node.label}: {node.description}")
+    return "\n".join(lines)

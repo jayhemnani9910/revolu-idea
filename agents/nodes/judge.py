@@ -4,7 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from ports.llm import LLMPort
-from agents.state import ResearchState
+from agents.state import ResearchState, research_context
 from domain.causal_models import CausalEdge
 from domain.models import Evidence, rank_evidence
 
@@ -158,6 +158,8 @@ class DialecticalJudgeNode:
 Adjudicate this causal hypothesis based on the evidence presented:
 
 HYPOTHESIS: {source_label} {edge.hypothesis} {target_label}
+{research_context(state, edge)}
+Keep to this question's context (entities, place, time frame).
 
 === EVIDENCE FOR (Blue Team) ===
 {supporting_text}
