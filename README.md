@@ -25,7 +25,7 @@ For a real run, copy the env template, set `LLM_API_KEY`, and pick a search prov
 ```bash
 cp .env.example .env
 python main.py "What are the latest developments in quantum computing?"
-python main.py "your topic" --model gpt-4o
+python main.py "your topic" --model openai/gpt-oss-20b
 ```
 
 The report lands in `output/reports/` as `.md` and `.json`.
@@ -62,10 +62,10 @@ Everything is read from `.env` (see `.env.example`).
 
 | Variable | What it does |
 |----------|--------------|
-| `LLM_PROVIDER` | `github`, `groq`, `deepseek`, any OpenAI-compatible name, or `mock` |
-| `LLM_BASE_URL` | OpenAI-compatible endpoint, e.g. `https://models.inference.ai.azure.com` or `https://api.groq.com/openai/v1` |
-| `LLM_MODEL` | One model, a comma-separated list, or `auto` for the built-in pool (groq and github only) |
-| `LLM_API_KEY` | Key for the LLM endpoint. For GitHub Models, a token with `models:read` |
+| `LLM_PROVIDER` | `groq`, `deepseek`, any OpenAI-compatible name, or `mock`. Anything but `groq` needs `LLM_BASE_URL` |
+| `LLM_BASE_URL` | OpenAI-compatible endpoint, e.g. `https://api.groq.com/openai/v1` (the default) or `https://api.deepseek.com` |
+| `LLM_MODEL` | One model, a comma-separated list, or `auto` for the built-in pool (groq only) |
+| `LLM_API_KEY` | Key for the LLM endpoint |
 | `SEARCH_PROVIDER` | `tavily`, `exa`, `duckduckgo` or `mock`. One provider per run |
 | `TAVILY_API_KEY`, `EXA_API_KEY` | Keys for those search providers. DuckDuckGo needs none |
 | `MAX_RECURSION_DEPTH` | Edge investigations before the writer runs (default 5). Not graph depth |

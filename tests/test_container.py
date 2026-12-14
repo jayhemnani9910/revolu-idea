@@ -67,3 +67,19 @@ def test_adapter_has_no_default_host_for_an_empty_url():
 
     with pytest.raises(ValueError):
         OpenAICompatibleAdapter(api_key="k", model_name="m", base_url="")
+
+
+def test_auto_pool_is_groq_only(tmp_path):
+    import pytest
+
+    settings = Settings(
+        _env_file=None,
+        llm_provider="github",
+        llm_api_key="k",
+        llm_model="auto",
+        llm_base_url="https://models.github.ai/inference",
+        output_dir=str(tmp_path),
+    )
+
+    with pytest.raises(ValueError, match="only works with groq"):
+        Container(settings).llm
