@@ -1,5 +1,8 @@
 """Abstract interface for Web Search operations."""
+import re
 from abc import ABC, abstractmethod
+from urllib.parse import urlparse
+
 from domain.models import Citation
 
 
@@ -88,42 +91,36 @@ class SearchPort(ABC):
         Returns:
             Credibility score between 0.0 and 1.0
         """
-        # Extract domain
-        try:
-            domain = url.split("//")[-1].split("/")[0].lower()
-        except (IndexError, AttributeError):
+        host = (urlparse(url or "").hostname or "").lower()
+        if not host:
             return 0.3
 
-        # High credibility domains
-        high_cred = [
-            ".gov", ".edu", "nature.com", "science.org", "pubmed",
-            "arxiv.org", "ieee.org", "acm.org", "springer.com",
-            "wiley.com", "reuters.com", "apnews.com", "bbc.com",
-        ]
+        def on_domain(domain: str) -> bool:
+            # Exact host or a subdomain of it; "nature.com.evil.xyz" does not count.
+            return host == domain or host.endswith("." + domain)
 
-        # Medium credibility
+        # Government and academic hosts, including country forms like .gov.uk or .ac.in
+        if re.search(r"\.(gov|edu)$|\.(gov|edu|ac)\.[a-z]{2}$", host):
+            return 0.9
+
+        high_cred = [
+            "nature.com", "science.org", "arxiv.org", "ieee.org", "acm.org",
+            "springer.com", "wiley.com", "reuters.com", "apnews.com", "bbc.com",
+        ]
         medium_cred = [
             "wikipedia.org", "medium.com", "github.com",
             "stackoverflow.com", "nytimes.com", "wsj.com",
         ]
-
-        # Low credibility indicators
         low_cred = [
-            "blog", "forum", "reddit.com", "quora.com",
-            "facebook.com", "twitter.com", "tiktok.com",
+            "reddit.com", "quora.com", "facebook.com", "twitter.com", "x.com", "tiktok.com",
         ]
 
-        for indicator in high_cred:
-            if indicator in domain:
-                return 0.9
-
-        for indicator in medium_cred:
-            if indicator in domain:
-                return 0.7
-
-        for indicator in low_cred:
-            if indicator in domain:
-                return 0.4
+        if any(on_domain(d) for d in high_cred):
+            return 0.9
+        if any(on_domain(d) for d in medium_cred):
+            return 0.7
+        if any(on_domain(d) for d in low_cred) or "blog" in host or "forum" in host:
+            return 0.4
 
         # Default medium-low credibility for unknown domains
         return 0.5

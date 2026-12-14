@@ -83,7 +83,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
                         url=res.get("href", ""),
                         title=res.get("title", "Untitled"),
                         snippet=res.get("body", "")[:500],  # DDG returns 'body' as snippet
-                        credibility_score=0.7,  # Default score for web results
+                        credibility_score=self.calculate_credibility(res.get("href", ""), res.get("title", "")),
                         access_date=datetime.now(),
                         domain=self._extract_domain(res.get("href", ""))
                     ))
@@ -139,7 +139,7 @@ class DuckDuckGoSearchAdapter(SearchPort):
                         url=res.get("url", ""),
                         title=res.get("title", "Untitled"),
                         snippet=res.get("body", "")[:500],
-                        credibility_score=0.8, # News tends to be higher credibility
+                        credibility_score=self.calculate_credibility(res.get("url", ""), res.get("title", "")),
                         access_date=datetime.now(),
                         domain=res.get("source", "News")
                     ))
