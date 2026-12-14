@@ -213,8 +213,9 @@ class CAGGraphBuilder:
 
         feedback = [f"FATAL ERROR: {error}"]
 
-        # Try to produce partial report if possible
-        if state.get("causal_graph"):
+        # Try to produce a partial report, but only if there is something to report on
+        graph = state.get("causal_graph")
+        if graph and graph.edges:
             try:
                 result = await self.writer(state)
                 result["audit_feedback"] = [f"Error occurred, partial report generated: {error}"]
