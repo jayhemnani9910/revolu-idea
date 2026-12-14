@@ -1,7 +1,7 @@
 """Causal Planner Node - Generates the Causal DAG from user query."""
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 from ports.llm import LLMPort
 from agents.state import ResearchState
@@ -24,18 +24,41 @@ Output a structured causal graph with:
 Remember: Correlation does not imply causation. Be rigorous."""
 
 
+NODE_TYPES = ("VARIABLE", "OUTCOME", "CONFOUNDER", "MEDIATOR")
+
+
+class PlannerNode(BaseModel):
+    """One variable in the planned DAG."""
+
+    id: str = Field(..., description="Short unique id, e.g. 'burn_rate'")
+    label: str = Field(default="", description="Human-readable name")
+    description: str = Field(default="")
+    node_type: Literal["VARIABLE", "OUTCOME", "CONFOUNDER", "MEDIATOR"] = Field(default="VARIABLE")
+
+    @field_validator("node_type", mode="before")
+    @classmethod
+    def _normalize_node_type(cls, value: Any) -> str:
+        # Models often answer "outcome" or invent types like "CAUSE"; keep the run going.
+        text = str(value or "").strip().upper()
+        return text if text in NODE_TYPES else "VARIABLE"
+
+
+class PlannerEdge(BaseModel):
+    """One proposed cause -> effect link."""
+
+    source_id: str = Field(..., validation_alias=AliasChoices("source_id", "source", "from"))
+    target_id: str = Field(..., validation_alias=AliasChoices("target_id", "target", "to"))
+    hypothesis: str = Field(default="influences", description="e.g. 'increases', 'leads to'")
+
+
 class PlannerOutput(BaseModel):
     """Structured output from the planner."""
 
     research_goal: str = Field(
         ..., description="Refined, specific research objective"
     )
-    nodes: list[dict] = Field(
-        ..., description="List of causal nodes with id, label, description, node_type"
-    )
-    edges: list[dict] = Field(
-        ..., description="List of causal edges with source_id, target_id, hypothesis"
-    )
+    nodes: list[PlannerNode] = Field(..., description="The causal variables")
+    edges: list[PlannerEdge] = Field(..., description="The proposed causal edges between node ids")
     reasoning: str = Field(
         ..., description="Explanation of the causal structure"
     )
@@ -112,22 +135,22 @@ Example format:
             graph = CausalGraph(root_query=state["root_query"])
 
             # Add nodes
-            for node_data in result.nodes:
-                raw_id = (node_data.get("id") or "").strip()
+            for planned_node in result.nodes:
+                node_id = planned_node.id.strip() or f"node_{len(graph.nodes)}"
                 node = CausalNode(
-                    id=raw_id or f"node_{len(graph.nodes)}",
-                    label=node_data.get("label", "Unknown"),
-                    description=node_data.get("description", ""),
-                    node_type=node_data.get("node_type", "VARIABLE"),
+                    id=node_id,
+                    label=planned_node.label or node_id,
+                    description=planned_node.description,
+                    node_type=planned_node.node_type,
                 )
                 graph.add_node(node)
 
             # Add edges
             skipped_edges: list[str] = []
             cycle_edges: list[str] = []
-            for edge_data in result.edges:
-                source_id = (edge_data.get("source_id") or "").strip()
-                target_id = (edge_data.get("target_id") or "").strip()
+            for planned_edge in result.edges:
+                source_id = planned_edge.source_id.strip()
+                target_id = planned_edge.target_id.strip()
                 if not source_id or not target_id:
                     skipped_edges.append(f"{source_id or '?'} -> {target_id or '?'} (missing ids)")
                     continue
@@ -138,7 +161,7 @@ Example format:
                 edge = CausalEdge(
                     source_id=source_id,
                     target_id=target_id,
-                    hypothesis=edge_data.get("hypothesis", "influences"),
+                    hypothesis=planned_edge.hypothesis,
                     status="PROPOSED",
                 )
                 if graph.add_edge(edge):
