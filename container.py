@@ -8,20 +8,10 @@ from ports.storage import StoragePort
 from graph.cag_graph import ParallelCAGGraphBuilder
 
 
+# Production chat models on Groq's free/developer tiers. The Llama, Qwen, Kimi and
+# compound models were shut down or made enterprise-only in 2026; Groq names the
+# gpt-oss models as their replacements (console.groq.com/docs/deprecations).
 DEFAULT_GROQ_CHAT_MODEL_POOL: list[str] = [
-    # General-purpose / higher-quality chat models
-    "llama-3.3-70b-versatile",
-    "qwen/qwen3-32b",
-    "moonshotai/kimi-k2-instruct",
-    "moonshotai/kimi-k2-instruct-0905",
-    "meta-llama/llama-4-scout-17b-16e-instruct",
-    "meta-llama/llama-4-maverick-17b-128e-instruct",
-    # Faster / smaller fallbacks
-    "llama-3.1-8b-instant",
-    "allam-2-7b",
-    "groq/compound",
-    "groq/compound-mini",
-    # OSS models (often slower / stricter limits)
     "openai/gpt-oss-120b",
     "openai/gpt-oss-20b",
 ]
