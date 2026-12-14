@@ -1,7 +1,7 @@
 """Writer node: what it sends to the LLM and what ends up in the report."""
 import asyncio
 
-from agents.nodes.writer import ReportOutline, WriterNode
+from agents.nodes.writer import ReportOutline, SectionContent, WriterNode
 from agents.state import create_initial_state
 from domain.causal_models import CausalEdge, CausalGraph, CausalNode
 
@@ -73,3 +73,17 @@ def test_report_includes_mermaid_causal_graph():
     assert "## Causal Graph" in markdown
     assert "```mermaid\ngraph TD\n" in markdown
     assert 'n1 -.-x|"lowers (falsified)"| n2' in markdown
+
+
+def test_key_point_takes_verdict_of_the_edge_it_names():
+    graph = _graph()
+    section = SectionContent(
+        title="t",
+        content="c",
+        key_points=["Label B lowers Label C", "Label A matters"],
+    )
+
+    findings = WriterNode(RecordingLLM())._extract_findings(section, graph)
+
+    assert findings[0].verdict == "FALSIFIED"
+    assert findings[1].verdict == "UNVERIFIED"  # names only one end of an edge

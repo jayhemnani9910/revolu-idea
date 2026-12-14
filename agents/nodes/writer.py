@@ -1,4 +1,5 @@
 """Writer Node - Synthesizes verified findings into a research report."""
+import re
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -6,7 +7,7 @@ from pydantic import BaseModel, Field
 from ports.llm import LLMPort
 from agents.state import ResearchState
 from domain.models import Evidence, ResearchReport, ResearchSection, ResearchFinding
-from domain.causal_models import CausalGraph
+from domain.causal_models import CausalGraph, CausalNode
 
 
 SYSTEM_PROMPT = """You are a Technical Research Writer.
@@ -25,6 +26,13 @@ Report structure:
 - Detailed Analysis by causal relationship
 - Methodology note
 - Limitations and caveats"""
+
+
+def _names_node(text: str, node: CausalNode) -> bool:
+    """True if lowercased text mentions the node's label or id as whole words."""
+    return any(
+        re.search(rf"\b{re.escape(name.lower())}\b", text) for name in (node.label, node.id) if name
+    )
 
 
 class SectionContent(BaseModel):
@@ -265,25 +273,21 @@ Instructions:
         """Extract findings from section content."""
         findings = []
 
-        # Create findings from key points
+        # A key point takes the verdict of the edge whose two ends it names (label or id).
+        # Naming one end is not enough: a node usually sits on several edges.
         for point in section_content.key_points:
-            # Try to match with graph edges
+            text = point.lower()
             verdict = "UNVERIFIED"
+            confidence = 0.0
             for edge in graph.edges:
                 nodes = (graph.get_node(edge.source_id), graph.get_node(edge.target_id))
-                if any(node and node.label.lower() in point.lower() for node in nodes):
-                    verdict = edge.status
-                    # Map generic graph status to report verdict
-                    if verdict in ("UNCLEAR", "PROPOSED", "INVESTIGATING"):
-                        verdict = "UNVERIFIED"
+                if all(node and _names_node(text, node) for node in nodes):
+                    if edge.status in ("VERIFIED", "FALSIFIED"):
+                        verdict = edge.status
+                    confidence = edge.confidence
                     break
 
-            finding = ResearchFinding(
-                claim=point,
-                verdict=verdict,
-                confidence=0.7 if verdict == "VERIFIED" else 0.5,
-            )
-            findings.append(finding)
+            findings.append(ResearchFinding(claim=point, verdict=verdict, confidence=confidence))
 
         return findings
 
