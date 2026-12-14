@@ -100,6 +100,14 @@ class DialecticalJudgeNode:
         print(f"--- Judge: Adjudicating '{edge.edge_label}' ---")
         print(f"    Evidence: {len(supporting)} supporting, {len(contradicting)} contradicting")
 
+        # A side whose every search failed was never heard. Without any evidence on
+        # that side, a verdict would be uncontested, which defeats the red/blue setup.
+        for side, evidence in (("supporting", supporting), ("opposing", contradicting)):
+            if side in (state.get("failed_sides") or []) and not evidence:
+                return self._insufficient_evidence(
+                    edge, state, f"The {side} search failed, so the link was not tested from both sides"
+                )
+
         # Check if we have enough evidence
         total_evidence = len(supporting) + len(contradicting)
         if total_evidence < self.min_evidence_for_verdict:
@@ -253,11 +261,12 @@ Provide your reasoning and confidence level.
         self,
         edge: CausalEdge,
         state: ResearchState,
+        reason: str = "Insufficient evidence for definitive judgment",
     ) -> dict[str, Any]:
         """Handle case with insufficient evidence."""
         edge.status = "UNCLEAR"
         edge.confidence = 0.2
-        edge.judge_reasoning = "Insufficient evidence for definitive judgment"
+        edge.judge_reasoning = reason
         edge.investigation_count += 1
 
         # Keep whatever evidence was found
@@ -275,6 +284,6 @@ Provide your reasoning and confidence level.
             "focus_edge_id": None,
             "total_edges_investigated": state.get("total_edges_investigated", 0) + 1,
             "audit_feedback": [
-                f"Judge: {edge.source_id}->{edge.target_id} = UNCLEAR (insufficient evidence)"
+                f"Judge: {edge.source_id}->{edge.target_id} = UNCLEAR ({reason})"
             ],
         }

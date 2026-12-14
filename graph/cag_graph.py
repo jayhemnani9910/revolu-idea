@@ -186,6 +186,14 @@ class CAGGraphBuilder:
         if search_stats:
             merged["search_stats"] = search_stats
 
+        # Sides whose every search failed this round (replaced each round).
+        merged["failed_sides"] = [
+            side
+            for side, result in (("opposing", adversary_result), ("supporting", supporter_result))
+            if (stats := result.get("search_stats") or {}).get("searches")
+            and stats.get("failed") == stats.get("searches")
+        ]
+
         # Propagate errors (if any) from either side.
         error_parts = [
             part

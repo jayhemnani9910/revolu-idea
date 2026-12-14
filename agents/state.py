@@ -83,6 +83,7 @@ class ResearchState(TypedDict):
     audit_feedback: Annotated[list[str], merge_audit_feedback]
     action_hashes: Annotated[dict[str, int], merge_action_hashes]  # For loop detection
     search_stats: Annotated[dict[str, int], merge_counter_map]  # searches run / failed
+    failed_sides: list[str]  # "supporting"/"opposing" if all that side's searches failed this round
 
     # === Session ===
     session_id: str
@@ -125,6 +126,7 @@ def create_initial_state(
         audit_feedback=[],
         action_hashes={},
         search_stats={},
+        failed_sides=[],
         session_id=session_id or str(uuid4()),
         error=None,
     )
