@@ -83,3 +83,23 @@ def test_one_sided_search_failure_keeps_edges_unclear(tmp_path):
     edges = next(s for s in report.sections if s.title == "Detailed Causal Findings").findings
     assert edges and all(f.verdict == "UNVERIFIED" for f in edges)
     assert all("opposing search failed" in f.reasoning for f in edges)
+
+
+def test_supporter_keeps_results_when_academic_top_up_fails():
+    from agents.nodes.supporter import SupporterResearcherNode
+    from domain.causal_models import CausalEdge
+    from domain.models import Citation
+
+    class HalfDownSearch:
+        async def search(self, query, max_results=5):
+            return [Citation(url="https://a.org/x", title="t", snippet="s")]
+
+        async def search_academic(self, query, max_results=5):
+            raise ConnectionError("down")
+
+    node = SupporterResearcherNode(llm=None, searcher=HalfDownSearch())
+    edge = CausalEdge(source_id="a", target_id="b", hypothesis="h")
+
+    evidence = asyncio.run(node._search_and_process("q", edge))
+
+    assert [ev.source.url for ev in evidence] == ["https://a.org/x"]

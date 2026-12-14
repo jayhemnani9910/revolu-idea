@@ -179,8 +179,11 @@ Generate {self.max_queries} specific, searchable queries targeting academic sour
 
             # Supplement with academic search if needed
             if len(citations) < 2:
-                academic_citations = await self.searcher.search_academic(query, max_results=2)
-                citations.extend(academic_citations)
+                try:
+                    citations.extend(await self.searcher.search_academic(query, max_results=2))
+                except Exception as e:
+                    # Keep what the general search found; the top-up is optional.
+                    print(f"Academic top-up failed for '{query}': {e}")
 
             evidence_list = []
             for citation in citations:
