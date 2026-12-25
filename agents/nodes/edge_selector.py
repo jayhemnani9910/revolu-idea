@@ -103,25 +103,17 @@ class EdgeSelectorNode:
         Select the best edge to investigate next.
 
         Scoring:
-        - PROPOSED edges get priority (never investigated)
+        - Rank PROPOSED edges first, then compare scores
         - Lower investigation_count preferred
         - Edges connecting to OUTCOME nodes get priority
         """
         if not candidates:
             raise ValueError("No candidates to select from")
 
-        # Score each candidate
-        scored = []
         graph = state["causal_graph"]
 
-        for edge in candidates:
-            score = 0
-
-            # Priority by status
-            if edge.status == "PROPOSED":
-                score += 100
-            elif edge.status == "UNCLEAR":
-                score += 50
+        def priority(edge: CausalEdge) -> tuple[bool, int]:
+            score = 50 if edge.status == "UNCLEAR" else 0
 
             # Prefer less investigated edges
             score -= edge.investigation_count * 20
@@ -135,12 +127,9 @@ class EdgeSelectorNode:
             if source_node and source_node.node_type == "OUTCOME":
                 score += 20
 
-            scored.append((score, edge))
+            return edge.status == "PROPOSED", score
 
-        # Sort by score (highest first)
-        scored.sort(key=lambda x: x[0], reverse=True)
-
-        return scored[0][1]
+        return max(candidates, key=priority)
 
 
 def should_continue_investigating(state: ResearchState) -> str:
